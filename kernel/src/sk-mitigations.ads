@@ -27,9 +27,9 @@ with SK.Crash_Audit;
 package SK.Mitigations
 is
 
-   --  Verify (IA32_ARCH_CAPABILITIES and Mask) = Expected; on failure record
+   --  Verify (IA32_ARCH_CAPABILITIES and Mask) = Mask; on failure record
    --  a crash audit entry and restart. Skipped (no MSR read) on targets
-   --  without ARCH_CAP requires.
+   --  without required ARCH_CAP bits.
    procedure Check_Arch_Cap
    with
       Global  => (Input  => CPU_Info.APIC_ID,

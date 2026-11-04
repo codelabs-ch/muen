@@ -176,8 +176,8 @@ is
       --  the mitigation policy.
       Mitigations.MCU.Check_MCU_Revision (Revision => Rev);
 
-      --  Fail closed if the IA32_ARCH_CAPABILITIES value does not meet the
-      --  expectations of the mitigation policy.
+      --  Fail closed if the IA32_ARCH_CAPABILITIES value does not satisfy
+      --  the required mask.
       Mitigations.Check_Arch_Cap;
 
       --  Fail closed if the CPU does not support IA32_PRED_CMD.IBPB.

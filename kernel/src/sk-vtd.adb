@@ -29,6 +29,12 @@ is
 
    use Skp.IOMMU;
 
+   --  Commands issued using the Global Command Register.
+   type Global_Command_Kind is
+     (Set_Root_Table_Pointer, Set_IR_Table_Pointer, Enable_Translation,
+      Block_CF_Interrupts, Enable_Interrupt_Remapping,
+      Disable_Queued_Invalidation);
+
    --  Maximum number of busy-loops to perform when waiting for the hardware to
    --  set a status flag.
    Loop_Count_Max : constant := 10000;
@@ -180,6 +186,67 @@ is
 
    -------------------------------------------------------------------------
 
+   --  Return True if the global status register shows that the given command
+   --  has taken effect.
+   function Command_Done
+     (Command : Global_Command_Kind;
+      Status  : Reg_Global_Status_Type)
+      return Boolean
+   with
+      Depends => (Command_Done'Result => (Command, Status))
+   is
+   begin
+      case Command is
+         when Set_Root_Table_Pointer      => return Status.RTPS  = 1;
+         when Set_IR_Table_Pointer        => return Status.IRTPS = 1;
+         when Enable_Translation          => return Status.TES   = 1;
+         when Block_CF_Interrupts         => return Status.CFIS  = 0;
+         when Enable_Interrupt_Remapping  => return Status.IRES  = 1;
+         when Disable_Queued_Invalidation => return Status.QIES  = 0;
+      end case;
+   end Command_Done;
+
+   -------------------------------------------------------------------------
+
+   --  Issue given global command to IOMMU with specified index and wait for
+   --  its completion.
+   procedure Execute_Global_Command
+     (IOMMU   :     IOMMU_Device_Range;
+      Command :     Global_Command_Kind;
+      Success : out Boolean)
+   with
+      Global  => (In_Out => Skp.IOMMU.State),
+      Depends => ((Skp.IOMMU.State, Success) => (Skp.IOMMU.State, IOMMU,
+                                                 Command))
+   is
+      Global_Status  : Reg_Global_Status_Type;
+      Global_Command : Reg_Global_Command_Type;
+   begin
+      Global_Status := Read_Global_Status (Index => IOMMU);
+      Set_Command_From_Status (Command => Global_Command,
+                               Status  => Global_Status);
+      case Command is
+         when Set_Root_Table_Pointer      => Global_Command.SRTP  := 1;
+         when Set_IR_Table_Pointer        => Global_Command.SIRTP := 1;
+         when Enable_Translation          => Global_Command.TE    := 1;
+         when Block_CF_Interrupts         => Global_Command.CFI   := 0;
+         when Enable_Interrupt_Remapping  => Global_Command.IRE   := 1;
+         when Disable_Queued_Invalidation => Global_Command.QIE   := 0;
+      end case;
+      Write_Global_Command (Index => IOMMU,
+                            Value => Global_Command);
+
+      for I in 1 .. Loop_Count_Max loop
+         Global_Status := Read_Global_Status (Index => IOMMU);
+         exit when Command_Done (Command => Command,
+                                 Status  => Global_Status);
+      end loop;
+      Success := Command_Done (Command => Command,
+                               Status  => Global_Status);
+   end Execute_Global_Command;
+
+   -------------------------------------------------------------------------
+
    procedure Clear_All_Fault_Records (IOMMU : Skp.IOMMU.IOMMU_Device_Range)
    is
    begin
@@ -236,40 +303,6 @@ is
         (Index => IOMMU,
          Value => Fault_Event_Control);
    end Set_Fault_Event_Mask;
-
-   -------------------------------------------------------------------------
-
-   --  Set address of root table for IOMMU with given index.
-   procedure Set_Root_Table_Address
-     (IOMMU   :     IOMMU_Device_Range;
-      Address :     SK.Word64;
-      Success : out Boolean)
-   with
-      Global  => (In_Out => Skp.IOMMU.State),
-      Depends => ((Skp.IOMMU.State, Success) => (Skp.IOMMU.State, IOMMU,
-                                                 Address))
-   is
-      Global_Status  : Reg_Global_Status_Type;
-      Global_Command : Reg_Global_Command_Type;
-   begin
-      Write_Root_Table_Address
-        (Index => IOMMU,
-         Value => Address);
-
-      Global_Status := Read_Global_Status (Index => IOMMU);
-      Set_Command_From_Status (Command => Global_Command,
-                               Status  => Global_Status);
-      Global_Command.SRTP := 1;
-      Write_Global_Command
-        (Index => IOMMU,
-         Value => Global_Command);
-
-      for I in 1 .. Loop_Count_Max loop
-         Global_Status := Read_Global_Status (Index => IOMMU);
-         exit when Global_Status.RTPS = 1;
-      end loop;
-      Success := Global_Status.RTPS = 1;
-   end Set_Root_Table_Address;
 
    -------------------------------------------------------------------------
 
@@ -333,157 +366,6 @@ is
 
    -------------------------------------------------------------------------
 
-   --  Enable address translation for IOMMU with given index.
-   procedure Enable_Translation
-     (IOMMU   :     IOMMU_Device_Range;
-      Success : out Boolean)
-   with
-      Global  => (In_Out => Skp.IOMMU.State),
-      Depends => ((Skp.IOMMU.State, Success) => (Skp.IOMMU.State, IOMMU))
-   is
-      Global_Command : Reg_Global_Command_Type;
-      Global_Status  : Reg_Global_Status_Type;
-   begin
-      Global_Status := Read_Global_Status (Index => IOMMU);
-      Set_Command_From_Status (Command => Global_Command,
-                               Status  => Global_Status);
-      Global_Command.TE := 1;
-      Write_Global_Command
-        (Index => IOMMU,
-         Value => Global_Command);
-
-      for J in 1 .. Loop_Count_Max loop
-         Global_Status := Read_Global_Status (Index => IOMMU);
-         exit when Global_Status.TES = 1;
-      end loop;
-      Success := Global_Status.TES = 1;
-   end Enable_Translation;
-
-   -------------------------------------------------------------------------
-
-   --  Set Interrupt Remap Table address and size for IOMMU with given index.
-   procedure Set_IR_Table_Address
-     (IOMMU   :     IOMMU_Device_Range;
-      Address :     Bit_52_Type;
-      Size    :     Bit_4_Type;
-      Success : out Boolean)
-     with
-       Global  => (In_Out => Skp.IOMMU.State),
-       Depends => ((Skp.IOMMU.State, Success) => (Skp.IOMMU.State, IOMMU,
-                                                  Address, Size))
-   is
-      Global_Status  : Reg_Global_Status_Type;
-      Global_Command : Reg_Global_Command_Type;
-      IRT_Address    : constant Reg_IRT_Address
-        := (IRTA     => Address,
-            S        => Size,
-            EIME     => 1,
-            Reserved => (others => 0));
-   begin
-      Write_IRT_Address (Index => IOMMU,
-                         Value => IRT_Address);
-
-      Global_Status := Read_Global_Status (Index => IOMMU);
-      Set_Command_From_Status (Command => Global_Command,
-                               Status  => Global_Status);
-      Global_Command.SIRTP := 1;
-      Write_Global_Command
-        (Index => IOMMU,
-         Value => Global_Command);
-
-      for J in 1 .. Loop_Count_Max loop
-         Global_Status := Read_Global_Status (Index => IOMMU);
-         exit when Global_Status.IRTPS = 1;
-      end loop;
-      Success := Global_Status.IRTPS = 1;
-   end Set_IR_Table_Address;
-
-   -------------------------------------------------------------------------
-
-   --  Block Compatibility Format Interrupts (CFI).
-   procedure Block_CF_Interrupts
-     (IOMMU   :     IOMMU_Device_Range;
-      Success : out Boolean)
-     with
-       Global  => (In_Out => Skp.IOMMU.State),
-       Depends => ((Skp.IOMMU.State, Success) => (Skp.IOMMU.State, IOMMU))
-   is
-      Global_Command : Reg_Global_Command_Type;
-      Global_Status  : Reg_Global_Status_Type;
-   begin
-      Global_Status := Read_Global_Status (Index => IOMMU);
-      Set_Command_From_Status (Command => Global_Command,
-                               Status  => Global_Status);
-      Global_Command.CFI := 0;
-      Write_Global_Command
-        (Index => IOMMU,
-         Value => Global_Command);
-
-      for J in 1 .. Loop_Count_Max loop
-         Global_Status := Read_Global_Status (Index => IOMMU);
-         exit when Global_Status.CFIS = 0;
-      end loop;
-      Success := Global_Status.CFIS = 0;
-   end Block_CF_Interrupts;
-
-   -------------------------------------------------------------------------
-
-   --  Enable Interrupt Remapping (IR) for IOMMU with given index.
-   procedure Enable_Interrupt_Remapping
-     (IOMMU   :     IOMMU_Device_Range;
-      Success : out Boolean)
-     with
-       Global  => (In_Out => Skp.IOMMU.State),
-       Depends => ((Skp.IOMMU.State, Success) => (Skp.IOMMU.State, IOMMU))
-   is
-      Global_Command : Reg_Global_Command_Type;
-      Global_Status  : Reg_Global_Status_Type;
-   begin
-      Global_Status := Read_Global_Status (Index => IOMMU);
-      Set_Command_From_Status (Command => Global_Command,
-                               Status  => Global_Status);
-      Global_Command.IRE := 1;
-      Write_Global_Command
-        (Index => IOMMU,
-         Value => Global_Command);
-
-      for J in 1 .. Loop_Count_Max loop
-         Global_Status := Read_Global_Status (Index => IOMMU);
-         exit when Global_Status.IRES = 1;
-      end loop;
-      Success := Global_Status.IRES = 1;
-   end Enable_Interrupt_Remapping;
-
-   -------------------------------------------------------------------------
-
-   --  Disable Queued Invalidation (QI) for IOMMU with given index.
-   procedure Disable_Queued_Invalidation
-     (IOMMU   :     IOMMU_Device_Range;
-      Success : out Boolean)
-   with
-      Global  => (In_Out => Skp.IOMMU.State),
-      Depends => ((Skp.IOMMU.State, Success) => (Skp.IOMMU.State, IOMMU))
-   is
-      Global_Command : Reg_Global_Command_Type;
-      Global_Status  : Reg_Global_Status_Type;
-   begin
-      Global_Status := Read_Global_Status (Index => IOMMU);
-      Set_Command_From_Status (Command => Global_Command,
-                               Status  => Global_Status);
-      Global_Command.QIE := 0;
-      Write_Global_Command
-        (Index => IOMMU,
-         Value => Global_Command);
-
-      for J in 1 .. Loop_Count_Max loop
-         Global_Status := Read_Global_Status (Index => IOMMU);
-         exit when Global_Status.QIES = 0;
-      end loop;
-      Success := Global_Status.QIES = 0;
-   end Disable_Queued_Invalidation;
-
-   -------------------------------------------------------------------------
-
    procedure VTd_Error
      (IOMMU   : IOMMU_Device_Range;
       Message : String;
@@ -515,6 +397,11 @@ is
       use Crash_Audit_Types;
 
       Status : Boolean;
+      IRT_Address : constant Reg_IRT_Address
+        := (IRTA     => IR_Table_Phys_Address,
+            S        => IR_Table_Size,
+            EIME     => 1,
+            Reserved => (others => 0));
    begin
       for I in IOMMU_Device_Range loop
          Set_Fault_Event_Mask (IOMMU  => I,
@@ -526,8 +413,9 @@ is
 
          --  Explicitly disable QI (required on DELL R*40 servers).
 
-         Disable_Queued_Invalidation
+         Execute_Global_Command
            (IOMMU   => I,
+            Command => Disable_Queued_Invalidation,
             Success => Status);
          if not Status then
             VTd_Error
@@ -538,9 +426,12 @@ is
 
          --  DMAR
 
-         Set_Root_Table_Address
+         Write_Root_Table_Address
+           (Index => I,
+            Value => Root_Table_Address);
+         Execute_Global_Command
            (IOMMU   => I,
-            Address => Root_Table_Address,
+            Command => Set_Root_Table_Pointer,
             Success => Status);
          if not Status then
             VTd_Error
@@ -568,8 +459,10 @@ is
                Reason  => VTd_Unable_To_Flush_IOTLB);
          end if;
 
-         Enable_Translation (IOMMU   => I,
-                             Success => Status);
+         Execute_Global_Command
+           (IOMMU   => I,
+            Command => Enable_Translation,
+            Success => Status);
          if not Status then
             VTd_Error
               (IOMMU   => I,
@@ -579,10 +472,13 @@ is
 
          --  IR
 
-         Set_IR_Table_Address (IOMMU   => I,
-                               Address => IR_Table_Phys_Address,
-                               Size    => IR_Table_Size,
-                               Success => Status);
+         Write_IRT_Address
+           (Index => I,
+            Value => IRT_Address);
+         Execute_Global_Command
+           (IOMMU   => I,
+            Command => Set_IR_Table_Pointer,
+            Success => Status);
          if not Status then
             VTd_Error
               (IOMMU   => I,
@@ -590,8 +486,10 @@ is
                Reason  => VTd_Unable_To_Set_IR_Table);
          end if;
 
-         Block_CF_Interrupts (IOMMU   => I,
-                              Success => Status);
+         Execute_Global_Command
+           (IOMMU   => I,
+            Command => Block_CF_Interrupts,
+            Success => Status);
          if not Status then
             VTd_Error
               (IOMMU   => I,
@@ -599,8 +497,10 @@ is
                Reason  => VTd_Unable_To_Block_CF);
          end if;
 
-         Enable_Interrupt_Remapping (IOMMU   => I,
-                                     Success => Status);
+         Execute_Global_Command
+           (IOMMU   => I,
+            Command => Enable_Interrupt_Remapping,
+            Success => Status);
          if not Status then
             VTd_Error
               (IOMMU   => I,

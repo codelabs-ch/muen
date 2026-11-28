@@ -71,6 +71,21 @@ is
                Wait_Reserved => 0,
                High          => 0));
 
+   --  Invalidation queue tail, i.e. the index one past the last descriptor
+   --  in Invalidation_Descriptors. Used as the IQT value and expected IQH
+   --  after the queue drains.
+   Invalidation_Queue_Tail : constant Bit_15_Type
+     := Bit_15_Type (Invalidation_Descriptors'Length);
+
+   Clear_Completion_Status : constant Reg_Inv_Completion_Status_Type
+     := (IWC      => 1,
+         Reserved => (others => 0));
+
+   No_Wait_Interrupt : constant Reg_Fault_Event_Control_Type
+     := (Reserved => (others => 0),
+         IP       => 0,
+         IM       => 1);
+
    type Inv_Queue_Array is array (IOMMU_Device_Range) of Queue.Queue_Array
    with
       Component_Size => Page_Size * 8,
@@ -298,6 +313,71 @@ is
       Success := Command_Done (Command => Command,
                                Status  => Global_Status);
    end Execute_Global_Command;
+
+   -------------------------------------------------------------------------
+
+   --  Invalidate all IOMMU caches by letting the given IOMMU process the
+   --  invalidation queue and waiting for the final invalidation wait
+   --  descriptor to complete. Success is set to True if the queue drained to
+   --  the expected tail index and no invalidation queue, completion or timeout
+   --  error was indicated.
+   procedure Invalidate_Caches
+     (IOMMU   :     IOMMU_Device_Range;
+      Success : out Boolean)
+   with
+      Global  => (In_Out => Skp.IOMMU.State),
+      Depends => ((Skp.IOMMU.State, Success) => (Skp.IOMMU.State, IOMMU))
+   is
+      Status       : Reg_Inv_Completion_Status_Type;
+      IQ_Head      : Reg_IQ_Pointer_Type;
+      Fault_Status : Reg_Fault_Status_Type;
+   begin
+
+      --  Never deliver a wait-completion interrupt, and clear a completion
+      --  status possibly left set by firmware (IWC is RW1CS).
+
+      Write_Inv_Event_Control
+        (Index => IOMMU,
+         Value => No_Wait_Interrupt);
+      Write_Inv_Completion_Status
+        (Index => IOMMU,
+         Value => Clear_Completion_Status);
+
+      Write_IQ_Tail
+        (Index => IOMMU,
+         Value => (Reserved_1 => 0,
+                   Index      => Invalidation_Queue_Tail,
+                   Reserved_2 => (others => 0)));
+
+      --  Wait until all descriptors, including the final wait descriptor, are
+      --  processed. The queue head must reach the expected tail.
+
+      for I in 1 .. Loop_Count_Max loop
+         Status  := Read_Inv_Completion_Status (Index => IOMMU);
+         IQ_Head := Read_IQ_Head (Index => IOMMU);
+         exit when Status.IWC = 1
+           and IQ_Head.Index = Invalidation_Queue_Tail;
+      end loop;
+
+      Fault_Status := Read_Fault_Status (Index => IOMMU);
+      Success := Status.IWC = 1
+        and IQ_Head.Index = Invalidation_Queue_Tail
+        and Fault_Status.IQE = 0
+        and Fault_Status.ICE = 0
+        and Fault_Status.ITE = 0;
+
+      pragma Debug
+        (not Success,
+         Dump.Print_Message
+           (IOMMU   => IOMMU,
+            Message => "Cache invalidation error: IQH "
+            & Strings.Img (Word32 (IQ_Head.Index))
+            & ", FSTS IQE " & Strings.Img_Nobase (Byte (Fault_Status.IQE))
+            & ", ICE " & Strings.Img_Nobase (Byte (Fault_Status.ICE))
+            & ", ITE " & Strings.Img_Nobase (Byte (Fault_Status.ITE))
+            & ", IQERCD "
+            & Strings.Img (Read_IQ_Error_Record (Index => IOMMU))));
+   end Invalidate_Caches;
 
    -------------------------------------------------------------------------
 

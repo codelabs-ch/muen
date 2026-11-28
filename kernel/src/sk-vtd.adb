@@ -151,7 +151,7 @@ is
             Message => "Init: IOMMU SAGAW bit clear at position "
             & Strings.Img (Byte (Cap_AGAW_Bit))));
 
-      Ctx.FR_Offset_Match := SK.Word16 (Caps.FRO) * 16
+      Ctx.FR_Offset_Match := Word16 (Caps.FRO) * 16
         = Skp.IOMMU.Config_Get_FR_Offset (Index => Idx);
       pragma Debug
         (not Ctx.FR_Offset_Match,
@@ -171,14 +171,12 @@ is
 
       Extcaps := Read_Extended_Capability (Index => Idx);
 
-      Ctx.IOTLB_Inv_Offset_Match := SK.Word16 (Extcaps.IRO) * 16 + 8
-        = Skp.IOMMU.Config_Get_IOTLB_Inv_Offset (Index => Idx);
+      Ctx.QI_Support := Extcaps.QI = 1;
       pragma Debug
-        (not Ctx.IOTLB_Inv_Offset_Match,
+        (not Ctx.QI_Support,
          Dump.Print_Message
            (IOMMU   => Idx,
-            Message => "Init: IOMMU IOTLB invalidate offset mismatch "
-            & Strings.Img (Word16 (Extcaps.IRO) * 16 + 8)));
+            Message => "Init: No support for IOMMU Queued Invalidation"));
 
       Ctx.IR_Support := Extcaps.IR = 1;
       pragma Debug
@@ -199,7 +197,7 @@ is
         Ctx.AGAW_Support            and
         Ctx.FR_Offset_Match         and
         Ctx.NFR_Match               and
-        Ctx.IOTLB_Inv_Offset_Match  and
+        Ctx.QI_Support              and
         Ctx.IR_Support              and
         Ctx.EIM_Support;
    end Check_Capabilities;
@@ -653,36 +651,6 @@ is
                Reason  => VTd_Unable_To_Set_DMAR_Root_Table);
          end if;
 
-         Invalidate_Context_Cache
-           (IOMMU   => I,
-            Success => Status);
-         if not Status then
-            VTd_Error
-              (IOMMU   => I,
-               Message => "Unable to invalidate context cache",
-               Reason  => VTd_Unable_To_Invalidate_Ctx_Cache);
-         end if;
-
-         Flush_IOTLB (IOMMU   => I,
-                      Success => Status);
-         if not Status then
-            VTd_Error
-              (IOMMU   => I,
-               Message => "Unable to flush IOTLB",
-               Reason  => VTd_Unable_To_Flush_IOTLB);
-         end if;
-
-         Execute_Global_Command
-           (IOMMU   => I,
-            Command => Enable_Translation,
-            Success => Status);
-         if not Status then
-            VTd_Error
-              (IOMMU   => I,
-               Message => "Error enabling translation",
-               Reason  => VTd_Unable_To_Enable_Translation);
-         end if;
-
          --  IR
 
          Write_IRT_Address
@@ -697,6 +665,40 @@ is
               (IOMMU   => I,
                Message => "Unable to set IR table address",
                Reason  => VTd_Unable_To_Set_IR_Table);
+         end if;
+
+         --  Queued invalidation
+
+         Write_Invalidation_Queue (IOMMU => I);
+         Setup_Queued_Invalidation
+           (IOMMU   => I,
+            Success => Status);
+         if not Status then
+            VTd_Error
+              (IOMMU   => I,
+               Message => "Unable to enable queued invalidation",
+               Reason  => VTd_Unable_To_Enable_QI);
+         end if;
+
+         Invalidate_Caches
+           (IOMMU   => I,
+            Success => Status);
+         if not Status then
+            VTd_Error
+              (IOMMU   => I,
+               Message => "Unable to invalidate caches",
+               Reason  => VTd_Unable_To_Invalidate);
+         end if;
+
+         Execute_Global_Command
+           (IOMMU   => I,
+            Command => Enable_Translation,
+            Success => Status);
+         if not Status then
+            VTd_Error
+              (IOMMU   => I,
+               Message => "Error enabling translation",
+               Reason  => VTd_Unable_To_Enable_Translation);
          end if;
 
          Execute_Global_Command

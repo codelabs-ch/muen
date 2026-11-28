@@ -47,11 +47,12 @@ is
    procedure Initialize
    with
       Global  => (Input  => CPU_Info.APIC_ID,
-                  In_Out => (Crash_Audit.State, Skp.IOMMU.State,
-                             X86_64.State)),
+                  In_Out => (Crash_Audit.State, Invalidation_Queue,
+                             Skp.IOMMU.State, X86_64.State)),
       Depends => ((Crash_Audit.State,
-                   X86_64.State)  => (CPU_Info.APIC_ID, Crash_Audit.State,
-                                      Skp.IOMMU.State, X86_64.State),
+                   X86_64.State)      => (CPU_Info.APIC_ID, Crash_Audit.State,
+                                          Skp.IOMMU.State, X86_64.State),
+                  Invalidation_Queue  =>+ Skp.IOMMU.State,
                   Skp.IOMMU.State =>+ null);
 
 private

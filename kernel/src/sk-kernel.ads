@@ -36,6 +36,7 @@ with SK.Subjects_MSR_Store;
 with SK.Tau0_Interface;
 with SK.Timed_Events;
 with SK.VMX;
+with SK.VTd;
 with SK.Crash_Audit;
 with SK.MCU;
 with SK.Arch_Types;
@@ -59,7 +60,8 @@ is
                     Scheduling_Info.State, Subjects.State,
                     Subjects_Events.State, Subjects_Interrupts.State,
                     Subjects_MSR_Store.State, Timed_Events.State,
-                    VMX.VMCS_State, Skp.IOMMU.State, X86_64.State)),
+                    VMX.VMCS_State, SK.VTd.Invalidation_Queue, Skp.IOMMU.State,
+                    X86_64.State)),
       Post   => MCE.Valid_State,
       Export,
       Convention => C,

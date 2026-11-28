@@ -16,8 +16,11 @@
 --  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 --
 
+with System;
+
 with SK.VTd.Debug;
 with SK.VTd.Dump;
+with SK.VTd.Queue;
 
 pragma $Release_Warnings
   (Off, "unit * is not referenced", Reason => "Only used for debug output");
@@ -25,6 +28,8 @@ with SK.Strings;
 pragma $Release_Warnings (On, "unit * is not referenced");
 
 package body SK.VTd
+with
+   Refined_State => (Invalidation_Queue => Inv_Queue)
 is
 
    use Skp.IOMMU;
@@ -38,6 +43,55 @@ is
    --  Maximum number of busy-loops to perform when waiting for the hardware to
    --  set a status flag.
    Loop_Count_Max : constant := 10000;
+
+   --  Invalidation descriptors in order to invalidate all caches.
+   Invalidation_Descriptors : constant
+     array (Queue.Queue_Index range <>) of Queue.Descriptor_Type
+     := (--  Global context-cache invalidation.
+         0 => (Kind             => Queue.Context_Cache,
+               Context_G        => 1,
+               Context_Reserved => 0,
+               High             => 0),
+         --  Global IOTLB invalidation.
+         1 => (Kind           => Queue.IOTLB,
+               IOTLB_G        => 1,
+               IOTLB_Reserved => 0,
+               High           => 0),
+         --  Global interrupt-entry-cache invalidation. Note: IEC_G is 0 for
+         --  global invalidation; 1 would select a single entry.
+         2 => (Kind         => Queue.Interrupt_Entry_Cache,
+               IEC_G        => 0,
+               IEC_Reserved => 0,
+               High         => 0),
+         --  Invalidation wait, IF=1 and FN=1.
+         3 => (Kind          => Queue.Wait,
+               Wait_IF       => 1,
+               Wait_SW       => 0,
+               Wait_FN       => 1,
+               Wait_Reserved => 0,
+               High          => 0));
+
+   type Inv_Queue_Array is array (IOMMU_Device_Range) of Queue.Queue_Array
+   with
+      Component_Size => Page_Size * 8,
+      Alignment      => Page_Size;
+
+   pragma Warnings
+     (GNATprove, Off,
+      "writing * is assumed to have no effects on other non-volatile objects",
+      Reason => "Queue pages are mapped to memory shared with the IOMMU.");
+   --D @Interface
+   --D Consecutive kernel mappings of the per-IOMMU invalidation queues.
+   Inv_Queue : Inv_Queue_Array
+     with
+       Import,
+       Volatile,
+       Async_Readers,
+       Effective_Writes,
+       Address => System'To_Address (IQ_Virtual_Addr);
+   pragma Warnings
+     (GNATprove, On,
+      "writing * is assumed to have no effects on other non-volatile objects");
 
    -------------------------------------------------------------------------
 
@@ -377,6 +431,33 @@ is
       end loop;
       Success := IOTLB_Invalidate.IVT = 0 and IOTLB_Invalidate.IAIG = 1;
    end Flush_IOTLB;
+
+   -------------------------------------------------------------------------
+
+   --  Write all descriptors required for full invalidation into the queue of
+   --  the given IOMMU.
+   procedure Write_Invalidation_Queue (IOMMU : IOMMU_Device_Range)
+   with
+      Global  => (In_Out => Inv_Queue),
+      Depends => (Inv_Queue =>+ IOMMU)
+   is
+      use type SK.VTd.Queue.Queue_Index;
+
+      Invalid_Descriptor : constant Queue.Descriptor_Type
+        := (Kind             => Queue.Invalid,
+            Invalid_Reserved => 0,
+            High             => 0);
+   begin
+      for I in Invalidation_Descriptors'Range loop
+         Inv_Queue (IOMMU) (I) := Invalidation_Descriptors (I);
+      end loop;
+
+      for I in Queue.Queue_Index range
+        Invalidation_Descriptors'Last + 1 .. Queue.Queue_Index'Last
+      loop
+         Inv_Queue (IOMMU) (I) := Invalid_Descriptor;
+      end loop;
+   end Write_Invalidation_Queue;
 
    -------------------------------------------------------------------------
 

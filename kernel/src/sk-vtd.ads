@@ -29,6 +29,11 @@ with SK.Crash_Audit_Types;
 --D Intel \cite{intelvtd}. It is required for DMA and Interrupt Remapping to
 --D isolate hardware devices according to the system policy.
 package SK.VTd
+with
+   Abstract_State =>
+     (Invalidation_Queue with External => (Async_Readers,
+                                           Effective_Writes)),
+   Initializes    => Invalidation_Queue
 is
 
    --  Check validity of initial VT-d subsystem state.

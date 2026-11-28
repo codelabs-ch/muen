@@ -67,6 +67,10 @@ is
                end;
             end if;
          end if;
+
+         if Status.PFO = 1 then
+            Clear_Fault_Overflow (IOMMU => I);
+         end if;
       end loop;
    end Process_Fault;
 

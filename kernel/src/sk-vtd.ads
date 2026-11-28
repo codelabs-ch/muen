@@ -51,8 +51,7 @@ is
 
 private
 
-   --  Clears the Fault recording register specified by FRI and the Primary
-   --  Fault Overflow flag of the specified IOMMU.
+   --  Clears the Fault recording register given by FRI of the specified IOMMU.
    procedure Clear_Fault_Record
      (IOMMU : Skp.IOMMU.IOMMU_Device_Range;
       FRI   : Skp.IOMMU.Fault_Recording_Index)
@@ -60,8 +59,13 @@ private
       Global  => (In_Out => Skp.IOMMU.State),
       Depends => (Skp.IOMMU.State =>+ (IOMMU, FRI));
 
-   --  Clear all Fault recording registers and the Primary Fault Overflow flag
-   --  of the specified IOMMU.
+   --  Clears the Primary Fault Overflow flag of the specified IOMMU.
+   procedure Clear_Fault_Overflow (IOMMU : Skp.IOMMU.IOMMU_Device_Range)
+   with
+      Global  => (In_Out => Skp.IOMMU.State),
+      Depends => (Skp.IOMMU.State =>+ IOMMU);
+
+   --  Clears all Fault recording registers of the specified IOMMU.
    procedure Clear_All_Fault_Records (IOMMU : Skp.IOMMU.IOMMU_Device_Range)
    with
       Global  => (In_Out => Skp.IOMMU.State),

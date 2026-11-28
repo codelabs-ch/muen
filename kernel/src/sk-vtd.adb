@@ -38,7 +38,7 @@ is
    type Global_Command_Kind is
      (Set_Root_Table_Pointer, Set_IR_Table_Pointer, Enable_Translation,
       Block_CF_Interrupts, Enable_Interrupt_Remapping,
-      Disable_Queued_Invalidation);
+      Enable_Queued_Invalidation, Disable_Queued_Invalidation);
 
    --  Maximum number of busy-loops to perform when waiting for the hardware to
    --  set a status flag.
@@ -271,6 +271,7 @@ is
          when Enable_Translation          => return Status.TES   = 1;
          when Block_CF_Interrupts         => return Status.CFIS  = 0;
          when Enable_Interrupt_Remapping  => return Status.IRES  = 1;
+         when Enable_Queued_Invalidation  => return Status.QIES  = 1;
          when Disable_Queued_Invalidation => return Status.QIES  = 0;
       end case;
    end Command_Done;
@@ -300,6 +301,7 @@ is
          when Enable_Translation          => Global_Command.TE    := 1;
          when Block_CF_Interrupts         => Global_Command.CFI   := 0;
          when Enable_Interrupt_Remapping  => Global_Command.IRE   := 1;
+         when Enable_Queued_Invalidation  => Global_Command.QIE   := 1;
          when Disable_Queued_Invalidation => Global_Command.QIE   := 0;
       end case;
       Write_Global_Command (Index => IOMMU,
@@ -313,6 +315,37 @@ is
       Success := Command_Done (Command => Command,
                                Status  => Global_Status);
    end Execute_Global_Command;
+
+   -------------------------------------------------------------------------
+
+   --  Program the invalidation queue address, reset the queue tail and enable
+   --  queued invalidation through the global command register.
+   procedure Setup_Queued_Invalidation
+     (IOMMU   :     IOMMU_Device_Range;
+      Success : out Boolean)
+   with
+      Global  => (In_Out => Skp.IOMMU.State),
+      Depends => ((Skp.IOMMU.State, Success) => (Skp.IOMMU.State, IOMMU))
+   is
+      Null_IQ_Pointer : constant Reg_IQ_Pointer_Type
+        := (Reserved_1 => 0,
+            Index      => 0,
+            Reserved_2 => (others => 0));
+   begin
+      Write_IQ_Tail
+        (Index => IOMMU,
+         Value => Null_IQ_Pointer);
+      Write_IQ_Address
+        (Index => IOMMU,
+         Value => (QS       => 0,
+                   Reserved => (others => 0),
+                   DW       => 0,
+                   IQA      => IQ_Phys_Page_Frame (IOMMU)));
+      Execute_Global_Command
+        (IOMMU   => IOMMU,
+         Command => Enable_Queued_Invalidation,
+         Success => Success);
+   end Setup_Queued_Invalidation;
 
    -------------------------------------------------------------------------
 

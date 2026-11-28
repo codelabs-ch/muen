@@ -264,7 +264,6 @@ is
       FRI   : Skp.IOMMU.Fault_Recording_Index)
    is
       Fault_Recording : Reg_Fault_Recording_Type;
-      Fault_Status    : Reg_Fault_Status_Type;
    begin
       Fault_Recording := Read_Fault_Recording
         (Index     => IOMMU,
@@ -274,13 +273,28 @@ is
         (Index => IOMMU,
          FRI   => FRI,
          Value => Fault_Recording);
+   end Clear_Fault_Record;
 
-      Fault_Status     := Read_Fault_Status (Index => IOMMU);
-      Fault_Status.PFO := 1;
+   -------------------------------------------------------------------------
+
+   procedure Clear_Fault_Status (IOMMU : Skp.IOMMU.IOMMU_Device_Range)
+   is
+      Fault_Status : constant Reg_Fault_Status_Type
+        := (PFO      => 1,
+            PPF      => 0,
+            AFO      => 1,
+            APF      => 0,
+            IQE      => 1,
+            ICE      => 1,
+            ITE      => 1,
+            PRO      => 1,
+            FRI      => 0,
+            Reserved => 0);
+   begin
       Write_Fault_Status
         (Index => IOMMU,
          Value => Fault_Status);
-   end Clear_Fault_Record;
+   end Clear_Fault_Status;
 
    -------------------------------------------------------------------------
 
@@ -404,12 +418,6 @@ is
             Reserved => (others => 0));
    begin
       for I in IOMMU_Device_Range loop
-         Set_Fault_Event_Mask (IOMMU  => I,
-                               Enable => True);
-         Clear_All_Fault_Records (IOMMU => I);
-         pragma Debug (Debug.Setup_Fault_Interrupt (IOMMU => I));
-         pragma Debug (Set_Fault_Event_Mask (IOMMU  => I,
-                                             Enable => False));
 
          --  Explicitly disable QI (required on DELL R*40 servers).
 
@@ -423,6 +431,17 @@ is
                Message => "Unable to disable queued invalidation",
                Reason  => VTd_Unable_To_Disable_QI);
          end if;
+
+         --  Clear fault status after QI has been disabled, so an invalidation
+         --  queue set up by firmware cannot restart fetching descriptors.
+
+         Set_Fault_Event_Mask (IOMMU  => I,
+                               Enable => True);
+         Clear_All_Fault_Records (IOMMU => I);
+         Clear_Fault_Status (IOMMU => I);
+         pragma Debug (Debug.Setup_Fault_Interrupt (IOMMU => I));
+         pragma Debug (Set_Fault_Event_Mask (IOMMU  => I,
+                                             Enable => False));
 
          --  DMAR
 

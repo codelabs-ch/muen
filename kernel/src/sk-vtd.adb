@@ -609,12 +609,13 @@ is
          end if;
 
          declare
-            Dummy : Reg_Global_Status_Type;
+            Dummy : constant Reg_Global_Status_Type
+              := Read_Global_Status (Index => I);
          begin
-            Dummy := Read_Global_Status (Index => I);
             pragma Debug (VTd.Dump.Print_Global_Status
                           (IOMMU  => I,
                            Status => Dummy));
+            pragma Debug (VTd.Dump.Print_IQ_Head (IOMMU => I));
          end;
       end loop;
    end Initialize;

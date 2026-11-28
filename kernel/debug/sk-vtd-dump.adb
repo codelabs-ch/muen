@@ -55,6 +55,18 @@ is
 
    -------------------------------------------------------------------------
 
+   procedure Print_IQ_Head (IOMMU : Skp.IOMMU.IOMMU_Device_Range)
+   is
+      Head : constant Skp.IOMMU.Reg_IQ_Pointer_Type
+        := Skp.IOMMU.Read_IQ_Head (Index => IOMMU);
+   begin
+      Print_Message
+        (IOMMU   => IOMMU,
+         Message => "IQH " & Img (Word32 (Head.Index)));
+   end Print_IQ_Head;
+
+   -------------------------------------------------------------------------
+
    procedure Print_Message
      (IOMMU   : Skp.IOMMU.IOMMU_Device_Range;
       Message : String;

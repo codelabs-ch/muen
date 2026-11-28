@@ -19,6 +19,7 @@ with SK.Subjects_MSR_Store;
 with SK.Tau0_Interface;
 with SK.Timed_Events;
 with SK.VMX;
+with SK.VTd;
 with SK.Crash_Audit;
 with SK.MCU;
 with SK.Arch_Types;
@@ -35,7 +36,8 @@ with
                   SK.Scheduling_Info.State, SK.Subjects.State,
                   SK.Subjects_Events.State, SK.Subjects_Interrupts.State,
                   SK.Subjects_MSR_Store.State, SK.Timed_Events.State,
-                  SK.VMX.VMCS_State, Skp.IOMMU.State, X86_64.State))
+                  SK.VMX.VMCS_State, SK.VTd.Invalidation_Queue, Skp.IOMMU.State,
+                  X86_64.State))
 is
    Subject_Registers : SK.Arch_Types.CPU_Registers_Type;
 begin

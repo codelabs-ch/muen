@@ -122,7 +122,7 @@ is
                                         Pos   => RED_INTPOL);
       end if;
 
-      Redir_Entry := Redir_Entry + Destination_ID;
+      Redir_Entry := Redir_Entry or Destination_ID;
    end Create_Redirection_Entry;
 
    -------------------------------------------------------------------------

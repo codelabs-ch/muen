@@ -133,6 +133,7 @@ is
         (Template => "lock incq %0",
          Outputs  => (Interfaces.Unsigned_64'Asm_Output
                        ("+m", Instance.Crash_Info.Header.Crash_Count)),
+         Clobber  => "cc,memory",
          Volatile => True);
    end Atomic_Inc_Crash_Count;
 

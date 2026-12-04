@@ -18,6 +18,7 @@
 
 with SK.IO;
 with SK.CPU;
+with SK.Delays;
 with SK.Dump;
 
 with Skp.Hardware;
@@ -47,11 +48,12 @@ is
 
    procedure Reboot (Power_Cycle : Boolean)
    is
-      FULL_RST : constant := 2#1000#; --  Power cycle.
-      RST_CPU  : constant := 2#0100#; --  Do the actual reset.
-      SYS_RST  : constant := 2#0010#; --  CPU soft (0) or hard (1) reset.
+      FULL_RST    : constant := 2#1000#; --  Power cycle.
+      RST_CPU     : constant := 2#0100#; --  Do the actual reset.
+      SYS_RST     : constant := 2#0010#; --  CPU soft (0) or hard (1) reset.
+      Reset_Delay : constant := 50;      --  Delay after register write in us
 
-      Code : Byte := RST_CPU or SYS_RST;
+      Code : Byte := SYS_RST;
    begin
       pragma Debug (Dump.Print_Message (Msg => "System will reboot"));
 
@@ -59,8 +61,17 @@ is
          Code := Code or FULL_RST;
       end if;
 
+      --  Ensure a 0-to-1 transition on RST_CPU: write the command with
+      --  RST_CPU clear first, then write it with RST_CPU set. Also add
+      --  a short delay after each register write, see Linux kernel,
+      --  arch/x86/kernel/reboot.c, native_machine_emergency_restart.
+
       IO.Outb (Port  => Skp.Hardware.System_Board_Reset_Port,
                Value => Code);
+      Delays.U_Delay (US => Reset_Delay);
+      IO.Outb (Port  => Skp.Hardware.System_Board_Reset_Port,
+               Value => Code or RST_CPU);
+      Delays.U_Delay (US => Reset_Delay);
 
       --  Somehow we survived, stop the CPU.
 

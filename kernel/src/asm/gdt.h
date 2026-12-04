@@ -7,6 +7,7 @@
 #define GDTE_LONG        (1 << 21)
 #define GDTE_32BIT       (1 << 22)
 #define GDTE_GRANULAR_4K (1 << 23)
+#define GDTE_LIMIT_4G    (0xF << 16)
 
 #define GDTE_SYS_TSS 0x900
 

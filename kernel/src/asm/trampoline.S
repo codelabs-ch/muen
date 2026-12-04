@@ -55,8 +55,8 @@ ap_gdt_start:
 	.quad 0
 	// 32-bit code segment descriptor, index 1
 	.long 0xffff
-	.long (GDTE_32BIT | GDTE_PRESENT | GDTE_CODE | GDTE_NON_SYSTEM | GDTE_GRANULAR_4K)
+	.long (GDTE_LIMIT_4G | GDTE_32BIT | GDTE_PRESENT | GDTE_CODE | GDTE_NON_SYSTEM | GDTE_GRANULAR_4K)
 	// 32-bit data segment descriptor, index 2
 	.long 0xffff
-	.long (GDTE_32BIT | GDTE_PRESENT | GDTE_TYPE_DATA_W | GDTE_NON_SYSTEM | GDTE_GRANULAR_4K)
+	.long (GDTE_LIMIT_4G | GDTE_32BIT | GDTE_PRESENT | GDTE_TYPE_DATA_W | GDTE_NON_SYSTEM | GDTE_GRANULAR_4K)
 ap_gdt_end:

@@ -51,7 +51,7 @@ is
       RST_CPU  : constant := 2#0100#; --  Do the actual reset.
       SYS_RST  : constant := 2#0010#; --  CPU soft (0) or hard (1) reset.
 
-      Code : Byte := RST_CPU or SYS_RST;
+      Code : Byte := SYS_RST;
    begin
       pragma Debug (Dump.Print_Message (Msg => "System will reboot"));
 
@@ -59,8 +59,14 @@ is
          Code := Code or FULL_RST;
       end if;
 
+      --  Ensure a 0-to-1 transition on RST_CPU: write the command with
+      --  RST_CPU clear first, then write it with RST_CPU set.
+      --  Ref: coreboot, src/arch/x86/cf9_reset.c, do_system_reset.
+
       IO.Outb (Port  => Skp.Hardware.System_Board_Reset_Port,
                Value => Code);
+      IO.Outb (Port  => Skp.Hardware.System_Board_Reset_Port,
+               Value => Code or RST_CPU);
 
       --  Somehow we survived, stop the CPU.
 

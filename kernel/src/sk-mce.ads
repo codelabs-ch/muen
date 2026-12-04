@@ -47,7 +47,8 @@ is
    with
       Global  => (Input  => State,
                   In_Out => X86_64.State),
-      Depends => (X86_64.State =>+ State);
+      Depends => (X86_64.State =>+ State),
+      Pre     => Valid_State;
 
    --  Create crash audit MCE context from MCE/MCA information
    --  stored in the respective architectural MSRs.

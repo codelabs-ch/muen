@@ -595,7 +595,7 @@ is
                      Pos   => Constants.XCR0_ZMM_HI256_STATE_FLAG)
                   or Bitops.Bit_Test
                     (Value => New_Value,
-                     Pos   => Constants.XCR0_ZMM_HI256_STATE_FLAG))
+                     Pos   => Constants.XCR0_HI16_ZMM_STATE_FLAG))
                  and not
                    (Bitops.Bit_Test
                         (Value => New_Value,
@@ -605,7 +605,7 @@ is
                        Pos   => Constants.XCR0_ZMM_HI256_STATE_FLAG)
                     and Bitops.Bit_Test
                       (Value => New_Value,
-                       Pos   => Constants.XCR0_ZMM_HI256_STATE_FLAG)))
+                       Pos   => Constants.XCR0_HI16_ZMM_STATE_FLAG)))
         --D @Item List => impl_handle_xsetbv_checks
         --D If \verb!AVX512! is set then \verb!XCR0_AVX_STATE_FLAG! must be set
         --D as well.

@@ -1059,7 +1059,7 @@ is
       begin
          --D @Item List => impl_kernel_init_steps
          --D Validate required CPU (\ref{impl_kernel_init_check_state}),
-         --D APIC, FPU, MCE and VT-d features.
+         --D APIC, FPU and MCE features.
          System_State.Check_State
            (Is_Valid => Valid_Sys_State,
             Ctx      => Init_Ctx.Sys_Ctx);
@@ -1072,9 +1072,18 @@ is
          MCE.Check_State
            (Is_Valid => Valid_MCE_State,
             Ctx      => Init_Ctx.MCE_Ctx);
-         VTd.Check_State
-           (Is_Valid => Valid_VTd_State,
-            Ctx      => Init_Ctx.VTd_Ctx);
+
+         --D @Item List => impl_kernel_init_steps
+         --D Validate required IOMMU capabilities. Since IOMMUs are global
+         --D resources, only the BSP performs these checks.
+         if Apic.Is_BSP then
+            VTd.Check_State
+              (Is_Valid => Valid_VTd_State,
+               Ctx      => Init_Ctx.VTd_Ctx);
+         else
+            Valid_VTd_State := True;
+            Init_Ctx.VTd_Ctx := Crash_Audit_Types.Null_VTd_Init_Context;
+         end if;
 
          if not (Valid_Sys_State
                  and Valid_FPU_State

@@ -16,6 +16,8 @@
 --  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 --
 
+with Skp;
+
 with SK.Constants;
 with SK.VTd.Dump;
 with SK.Strings;
@@ -79,7 +81,7 @@ is
    begin
       Fault_Event_Addr := Read_Fault_Event_Address (Index => IOMMU);
 
-      Fault_Event_Addr.APIC_ID := 0;
+      Fault_Event_Addr.APIC_ID := SK.Byte (Skp.BSP_APIC_ID);
       Write_Fault_Event_Address
         (Index => IOMMU,
          Value => Fault_Event_Addr);

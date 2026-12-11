@@ -122,7 +122,7 @@ is
          end if;
       else
          KC.Put_String (Item => ", Address: "
-                        & Img (Word64 (Fault.FI * 2 ** 12)));
+                        & Img (Word64 (Fault.FI) * 2 ** 12));
 
          KC.Put_String (Item => ", Type: ");
          if Fault.T = 0 then

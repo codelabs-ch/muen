@@ -92,7 +92,7 @@ is
       "writing * is assumed to have no effects on other non-volatile objects");
 
    pragma Compile_Time_Error
-     (Instance'Size <= Skp.Kernel.Crash_Audit_Size,
+     (Instance'Size > Skp.Kernel.Crash_Audit_Size * 8,
       "Crash audit region too small");
 
    -------------------------------------------------------------------------
@@ -133,6 +133,7 @@ is
         (Template => "lock incq %0",
          Outputs  => (Interfaces.Unsigned_64'Asm_Output
                        ("+m", Instance.Crash_Info.Header.Crash_Count)),
+         Clobber  => "cc,memory",
          Volatile => True);
    end Atomic_Inc_Crash_Count;
 

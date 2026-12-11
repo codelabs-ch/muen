@@ -49,7 +49,7 @@ is
         (Template => "lock btr %1, %0",
          Inputs   => (Word32'Asm_Input ("r", Word32 (Bit))),
          Outputs  => (Atomic64_Type'Asm_Output ("+m", Atomic)),
-         Clobber  => "memory",
+         Clobber  => "cc,memory",
          Volatile => True);
    end Clear;
 
@@ -105,7 +105,7 @@ is
         (Template => "lock bts %1, %0",
          Inputs   => (Word32'Asm_Input ("r", Word32 (Bit))),
          Outputs  => (Atomic64_Type'Asm_Output ("+m", Atomic)),
-         Clobber  => "memory",
+         Clobber  => "cc,memory",
          Volatile => True);
    end Set;
 

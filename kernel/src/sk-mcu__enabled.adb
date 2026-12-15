@@ -27,6 +27,7 @@ with SK.Apic;
 with SK.Strings;
 pragma $Release_Warnings (On, "unit * is not referenced");
 
+with SK.MCU.Revision;
 with SK.Mitigations;
 with SK.Mitigations.MCU;
 with SK.Mitigations.VM_Entry;
@@ -42,7 +43,6 @@ with
 is
 
    IA32_BIOS_UPDT_TRIG : constant := 16#79#;
-   IA32_BIOS_SIGN_ID   : constant := 16#8b#;
 
    pragma Warnings
      (GNATprove, Off,
@@ -57,39 +57,8 @@ is
      (GNATprove, On,
       "indirect writes to * through a potential alias are ignored");
 
-   --  Return update ID, see Intel SDM Vol. 3A, "9.11.7 Update Signature and
-   --  Verification".
-   procedure Get_Update_ID (Value : out Word32);
-
    --  Perform actual MCU.
    procedure Perform_Update;
-
-   -------------------------------------------------------------------------
-
-   procedure Get_Update_ID (Value : out Word32)
-   is
-      Unused_EAX, Unused_EBX, Unused_ECX, Unused_EDX : Word32;
-   begin
-      CPU.Write_MSR64
-        (Register => IA32_BIOS_SIGN_ID,
-         Value    => 0);
-      Unused_EAX := 1;
-      Unused_ECX := 0;
-      pragma Warnings
-        (GNATProve, Off, "statement has no effect",
-         Reason => "The effect is to trigger the sign ID update");
-      CPU.CPUID
-        (EAX => Unused_EAX,
-         EBX => Unused_EBX,
-         ECX => Unused_ECX,
-         EDX => Unused_EDX);
-      pragma Warnings
-        (GNATProve, On, "statement has no effect");
-      CPU.Get_MSR
-        (Register => IA32_BIOS_SIGN_ID,
-         Low      => Unused_EAX,
-         High     => Value);
-   end Get_Update_ID;
 
    -------------------------------------------------------------------------
 
@@ -118,7 +87,7 @@ is
          EBX => Unused_EBX,
          ECX => Unused_ECX,
          EDX => Unused_EDX);
-      Get_Update_ID (Value => Rev);
+      Revision.Get_Update_Revision (Value => Rev);
 
       --  Common info is only logged on BSP.
 
@@ -159,7 +128,7 @@ is
             Dump.Print_MCU_Header (Hdr => UCH));
 
          Perform_Update;
-         Get_Update_ID (Value => Rev);
+         Revision.Get_Update_Revision (Value => Rev);
          pragma Debug
            (Rev = UCH.Update_Revision,
             Dump.Print_Message

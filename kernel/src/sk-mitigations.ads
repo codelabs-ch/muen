@@ -22,15 +22,15 @@ with SK.CPU_Info;
 with SK.Crash_Audit;
 
 --D @Interface
---D This package implements the IA32_ARCH_CAPABILITIES boot check; the MCU
---D revision floor lives in the SK.Mitigations.MCU child.
+--D This package runs the boot-time mitigation checks. The individual
+--D checks live in the Arch_Cap, MCU, VM_Entry and VM_Exit children.
 package SK.Mitigations
 is
 
-   --  Verify (IA32_ARCH_CAPABILITIES and Mask) = Mask; on failure record
-   --  a crash audit entry and restart. Skipped (no MSR read) on targets
-   --  without required ARCH_CAP bits.
-   procedure Check_Arch_Cap
+   --  Verify the enabled mitigation policy prerequisites: microcode
+   --  revision floor, IA32_ARCH_CAPABILITIES mask and CPUID features.
+   --  On failure record a crash audit entry and restart.
+   procedure Check_Boot
    with
       Global  => (Input  => CPU_Info.APIC_ID,
                   In_Out => (Crash_Audit.State, X86_64.State)),

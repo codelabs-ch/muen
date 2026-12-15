@@ -16,67 +16,27 @@
 --  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 --
 
-with SK.CPU;
-with SK.Crash_Audit_Types;
-
-pragma $Release_Warnings
-  (Off, "unit * is not referenced", Reason => "Only used for debug output");
-with SK.Apic;
-with SK.Dump;
-with SK.Strings;
-pragma $Release_Warnings (On, "unit * is not referenced");
-
-with Skp.Mitigations;
+with SK.Mitigations.Arch_Cap;
+with SK.Mitigations.MCU;
+with SK.Mitigations.VM_Entry.IBPB;
+with SK.Mitigations.VM_Entry.L1D_Flush;
+with SK.Mitigations.VM_Entry.Verw;
+with SK.Mitigations.VM_Exit;
 
 package body SK.Mitigations
 is
 
    -------------------------------------------------------------------------
 
-   procedure Check_Arch_Cap
+   procedure Check_Boot
    is
-      IA32_ARCH_CAPABILITIES : constant := 16#10a#;
-
-      Audit   : SK.Crash_Audit.Entry_Type;
-      High    : Interfaces.Unsigned_32;
-      Low     : Interfaces.Unsigned_32;
-      Value   : Interfaces.Unsigned_64;
-      Mask    : constant Interfaces.Unsigned_64
-        := Interfaces.Unsigned_64 (Skp.Mitigations.Arch_Cap_Mask);
-      Mit_Ctx : SK.Crash_Audit_Types.Mitigations_Context_Type
-        := SK.Crash_Audit_Types.Null_Mitigations_Context;
    begin
-      CPU.Get_MSR
-        (Register => IA32_ARCH_CAPABILITIES,
-         Low      => Low,
-         High     => High);
-      Value := Interfaces.Shift_Left
-        (Value  => Interfaces.Unsigned_64 (High),
-         Amount => 32)
-        or Interfaces.Unsigned_64 (Low);
-      if (Value and Mask) /= Mask then
-
-         --  Common info is only logged on BSP (see SK.MCU).
-
-         pragma Debug
-           (Apic.Is_BSP,
-            Dump.Print_Message
-              (Msg => "ARCH_CAP: Value "
-               & SK.Strings.Img (Item => Value)
-               & " does not satisfy required mask "
-               & SK.Strings.Img (Item => Mask)
-               & ", system init failure"));
-         Mit_Ctx.Arch_Cap_Value := Value;
-         Mit_Ctx.Arch_Cap_Mask  := Mask;
-         SK.Crash_Audit.Allocate (Audit => Audit);
-         SK.Crash_Audit.Set_Reason
-           (Audit  => Audit,
-            Reason => SK.Crash_Audit_Types.Mitigations_Arch_Cap);
-         SK.Crash_Audit.Set_Mitigations_Context
-           (Audit   => Audit,
-            Context => Mit_Ctx);
-         SK.Crash_Audit.Finalize (Audit => Audit);
-      end if;
-   end Check_Arch_Cap;
+      MCU.Check;
+      Arch_Cap.Check;
+      VM_Entry.IBPB.Check;
+      VM_Entry.Verw.Check;
+      VM_Entry.L1D_Flush.Check;
+      VM_Exit.Check;
+   end Check_Boot;
 
 end SK.Mitigations;

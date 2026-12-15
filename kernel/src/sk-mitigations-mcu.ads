@@ -16,8 +16,6 @@
 --  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 --
 
-with Interfaces;
-
 with X86_64;
 
 with SK.CPU_Info;
@@ -31,17 +29,15 @@ is
 
    --  Verify the loaded microcode revision meets the policy floor; on
    --  failure record a crash audit entry and restart.
-   procedure Check_MCU_Revision (Revision : Interfaces.Unsigned_32)
+   procedure Check
    with
       Global  => (Input  => CPU_Info.APIC_ID,
                   In_Out => (Crash_Audit.State, X86_64.State)),
       Depends => (Crash_Audit.State => (Crash_Audit.State,
                                         CPU_Info.APIC_ID,
-                                        Revision,
                                         X86_64.State),
                   X86_64.State      => (Crash_Audit.State,
                                         CPU_Info.APIC_ID,
-                                        Revision,
                                         X86_64.State));
 
 end SK.Mitigations.MCU;

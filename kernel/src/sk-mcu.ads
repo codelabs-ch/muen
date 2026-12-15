@@ -18,13 +18,10 @@
 
 with X86_64;
 
-with SK.CPU_Info;
-with SK.Crash_Audit;
-
 --D @Interface
 --D This package provides Intel microcode update (MCU) facilities.
 --D This package does nothing if the policy does not specify an Intel microcode
---D update blob.
+--D update blob. The mitigation boot checks are in SK.Mitigations.
 package SK.MCU
 with
    Abstract_State => State,
@@ -34,8 +31,8 @@ is
    --  Perform MCU.
    procedure Process
    with
-      Global => (Input  => (State, CPU_Info.APIC_ID),
-                 In_Out => (Crash_Audit.State, X86_64.State));
+      Global => (Input  => State,
+                 In_Out => X86_64.State);
 
    Header_Size : constant := 48;
 

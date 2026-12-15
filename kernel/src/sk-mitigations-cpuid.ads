@@ -38,10 +38,10 @@ is
    procedure Check_Cpuid_Feature
      (Subleaf : Interfaces.Unsigned_32;
       Bit     : Natural;
-      Reason  : SK.Crash_Audit_Types.Reason_Type)
+      Reason  : Crash_Audit_Types.Reason_Type)
    with
       Pre     => Bit <= 31
-        and then Reason /= SK.Crash_Audit_Types.Reason_Undefined,
+        and then Reason /= Crash_Audit_Types.Reason_Undefined,
       Global  => (Input  => CPU_Info.APIC_ID,
                   In_Out => (Crash_Audit.State, X86_64.State)),
       Depends => (Crash_Audit.State => (Crash_Audit.State,

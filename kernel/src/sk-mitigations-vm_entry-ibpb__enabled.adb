@@ -37,7 +37,7 @@ is
       --  f47d223627f8 (2026-10-19). Linux additionally fills the RSB after
       --  IBPB when X86_BUG_IBPB_NO_RET is set (AMD in current Linux); not
       --  needed on the Intel target.
-      SK.CPU.Write_MSR64
+      CPU.Write_MSR64
         (Register => IA32_PRED_CMD,
          Value    => 1);
    end Flush;
@@ -48,10 +48,10 @@ is
    is
    begin
       --  CPUID.07H.00H:EDX[26] = IBPB support, see SDM Vol. 2 CPUID leaf 7.
-      SK.Mitigations.Cpuid.Check_Cpuid_Feature
+      Cpuid.Check_Cpuid_Feature
         (Subleaf => 0,
          Bit     => 26,
-         Reason  => SK.Crash_Audit_Types.Mitigations_Cpuid_Ibrs_Ipbp);
+         Reason  => Crash_Audit_Types.Mitigations_Cpuid_Ibrs_Ipbp);
    end Check;
 
 end SK.Mitigations.VM_Entry.IBPB;

@@ -33,7 +33,7 @@ is
       --  valid data selector clears the fill buffers (MD_CLEAR). Mirrors
       --  x86_clear_cpu_buffers(), arch/x86/include/asm/nospec-branch.h,
       --  Linux master f47d223627f8 (2026-10-19).
-      Slot : constant Word16 := SK.Constants.SEL_KERN_DATA;
+      Slot : constant Word16 := Constants.SEL_KERN_DATA;
    begin
       System.Machine_Code.Asm
         (Template => "verw %0",
@@ -47,9 +47,9 @@ is
    is
    begin
       --  CPUID.07H.00H:EDX[10] = MD_CLEAR, see SDM Vol. 2 CPUID leaf 7.
-      SK.Mitigations.Cpuid.Check_Cpuid_Feature
+      Cpuid.Check_Cpuid_Feature
         (Subleaf => 0,
          Bit     => 10,
-         Reason  => SK.Crash_Audit_Types.Mitigations_Cpuid_Md_Clear);
+         Reason  => Crash_Audit_Types.Mitigations_Cpuid_Md_Clear);
    end Check;
 end SK.Mitigations.VM_Entry.Verw;

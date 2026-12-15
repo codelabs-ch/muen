@@ -30,10 +30,10 @@ is
       --  CPUID.07H.00H:EDX[26] = IBRS/IBPB support, see SDM Vol. 2 CPUID
       --  leaf 7. The same bit also covers the IA32_SPEC_CTRL MSR used by
       --  the legacy IBRS re-assert.
-      SK.Mitigations.Cpuid.Check_Cpuid_Feature
+      Cpuid.Check_Cpuid_Feature
         (Subleaf => 0,
          Bit     => 26,
-         Reason  => SK.Crash_Audit_Types.Mitigations_Cpuid_Ibrs_Ipbp);
+         Reason  => Crash_Audit_Types.Mitigations_Cpuid_Ibrs_Ipbp);
    end Check;
 
 end SK.Mitigations.VM_Exit;

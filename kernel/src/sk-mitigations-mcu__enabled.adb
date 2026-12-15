@@ -37,8 +37,8 @@ is
 
    procedure Check
    is
-      Audit    : SK.Crash_Audit.Entry_Type;
-      Mit_Ctx  : SK.Crash_Audit_Types.Mitigations_Context_Type;
+      Audit    : Crash_Audit.Entry_Type;
+      Mit_Ctx  : Crash_Audit_Types.Mitigations_Context_Type;
       Revision : Interfaces.Unsigned_32;
    begin
       SK.MCU.Revision.Get_Update_Revision (Value => Revision);
@@ -50,9 +50,9 @@ is
            (Apic.Is_BSP,
             Dump.Print_Message
               (Msg => "MCU: Microcode revision "
-               & SK.Strings.Img (Item => Revision)
+               & Strings.Img (Item => Revision)
                & " below required minimum "
-               & SK.Strings.Img
+               & Strings.Img
                  (Item => Interfaces.Unsigned_64
                     (Skp.Mitigations.Min_MCU_Revision))
                & ", system init failure"));
@@ -66,7 +66,7 @@ is
          Crash_Audit.Allocate (Audit => Audit);
          Crash_Audit.Set_Reason
            (Audit  => Audit,
-            Reason => SK.Crash_Audit_Types.Mitigations_MCU_Floor);
+            Reason => Crash_Audit_Types.Mitigations_MCU_Floor);
          Crash_Audit.Set_Mitigations_Context
            (Audit   => Audit,
             Context => Mit_Ctx);

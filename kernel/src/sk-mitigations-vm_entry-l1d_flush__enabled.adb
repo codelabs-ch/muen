@@ -39,7 +39,7 @@ is
       --  MSR 0x10A) it does NOT overwrite the fill buffer values - the VERW
       --  buffer clear run after this in VM_Entry.Run is that fill-buffer
       --  clear there, so both primitives stay independent.
-      SK.CPU.Write_MSR64
+      CPU.Write_MSR64
         (Register => IA32_FLUSH_CMD,
          Value    => 1);
    end Flush;
@@ -50,10 +50,10 @@ is
    is
    begin
       --  CPUID.07H.00H:EDX[28] = FLUSH_L1D, see SDM Vol. 2 CPUID leaf 7.
-      SK.Mitigations.Cpuid.Check_Cpuid_Feature
+      Cpuid.Check_Cpuid_Feature
         (Subleaf => 0,
          Bit     => 28,
-         Reason  => SK.Crash_Audit_Types.Mitigations_Cpuid_L1d_Flush);
+         Reason  => Crash_Audit_Types.Mitigations_Cpuid_L1d_Flush);
    end Check;
 
 end SK.Mitigations.VM_Entry.L1D_Flush;

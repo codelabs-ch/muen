@@ -33,19 +33,19 @@ is
    procedure Check_Cpuid_Feature
      (Subleaf : Interfaces.Unsigned_32;
       Bit     : Natural;
-      Reason  : SK.Crash_Audit_Types.Reason_Type)
+      Reason  : Crash_Audit_Types.Reason_Type)
    is
-      Audit      : SK.Crash_Audit.Entry_Type;
+      Audit      : Crash_Audit.Entry_Type;
       Unused_EAX : Interfaces.Unsigned_32;
       Unused_EBX : Interfaces.Unsigned_32;
       Unused_ECX : Interfaces.Unsigned_32;
       EDX        : Interfaces.Unsigned_32;
-      Ctx        : SK.Crash_Audit_Types.Mitigations_Context_Type
-        := SK.Crash_Audit_Types.Null_Mitigations_Context;
+      Ctx        : Crash_Audit_Types.Mitigations_Context_Type
+        := Crash_Audit_Types.Null_Mitigations_Context;
    begin
       Unused_EAX := 16#7#;
       Unused_ECX := Subleaf;
-      SK.CPU.CPUID
+      CPU.CPUID
         (EAX => Unused_EAX,
          EBX => Unused_EBX,
          ECX => Unused_ECX,
@@ -58,17 +58,17 @@ is
            (Apic.Is_BSP,
             Dump.Print_Message
               (Msg => "CPUID.07H.00H:EDX[bit "
-               & SK.Strings.Img (Item => Byte (Bit))
+               & Strings.Img (Item => Byte (Bit))
                & "] not set, mitigation unsupported, system init failure"));
          Ctx.Cpuid_Value := EDX;
-         SK.Crash_Audit.Allocate (Audit => Audit);
-         SK.Crash_Audit.Set_Reason
+         Crash_Audit.Allocate (Audit => Audit);
+         Crash_Audit.Set_Reason
            (Audit  => Audit,
             Reason => Reason);
-         SK.Crash_Audit.Set_Mitigations_Context
+         Crash_Audit.Set_Mitigations_Context
            (Audit   => Audit,
             Context => Ctx);
-         SK.Crash_Audit.Finalize (Audit => Audit);
+         Crash_Audit.Finalize (Audit => Audit);
       end if;
    end Check_Cpuid_Feature;
 

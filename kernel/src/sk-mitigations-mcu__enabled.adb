@@ -16,7 +16,10 @@
 --  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 --
 
+with Interfaces;
+
 with SK.Crash_Audit_Types;
+with SK.MCU.Revision;
 
 pragma $Release_Warnings
   (Off, "unit * is not referenced", Reason => "Only used for debug output");
@@ -32,15 +35,14 @@ is
 
    -------------------------------------------------------------------------
 
-   procedure Check_MCU_Revision (Revision : Interfaces.Unsigned_32)
+   procedure Check
    is
-      Audit   : SK.Crash_Audit.Entry_Type;
-      Mit_Ctx : SK.Crash_Audit_Types.Mitigations_Context_Type;
+      Audit    : SK.Crash_Audit.Entry_Type;
+      Mit_Ctx  : SK.Crash_Audit_Types.Mitigations_Context_Type;
+      Revision : Interfaces.Unsigned_32;
    begin
+      SK.MCU.Revision.Get_Update_Revision (Value => Revision);
       if Revision < Skp.Mitigations.Min_MCU_Revision then
-
-         --  Common info is only logged on BSP (see SK.MCU).
-
          pragma Debug
            (Apic.Is_BSP,
             Dump.Print_Message
@@ -58,15 +60,15 @@ is
             Arch_Cap_Value    => 0,
             Arch_Cap_Mask     => 0,
             Cpuid_Value       => 0);
-         SK.Crash_Audit.Allocate (Audit => Audit);
-         SK.Crash_Audit.Set_Reason
+         Crash_Audit.Allocate (Audit => Audit);
+         Crash_Audit.Set_Reason
            (Audit  => Audit,
             Reason => SK.Crash_Audit_Types.Mitigations_MCU_Floor);
-         SK.Crash_Audit.Set_Mitigations_Context
+         Crash_Audit.Set_Mitigations_Context
            (Audit   => Audit,
             Context => Mit_Ctx);
-         SK.Crash_Audit.Finalize (Audit => Audit);
+         Crash_Audit.Finalize (Audit => Audit);
       end if;
-   end Check_MCU_Revision;
+   end Check;
 
 end SK.Mitigations.MCU;

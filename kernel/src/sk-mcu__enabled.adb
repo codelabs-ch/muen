@@ -24,17 +24,11 @@ with SK.Dump;
 pragma $Release_Warnings
   (Off, "unit * is not referenced", Reason => "Only used for debug output");
 with SK.Apic;
+with SK.CPU_Info;
 with SK.Strings;
 pragma $Release_Warnings (On, "unit * is not referenced");
 
 with SK.MCU.Revision;
-with SK.Mitigations;
-with SK.Mitigations.MCU;
-with SK.Mitigations.VM_Entry;
-with SK.Mitigations.VM_Entry.IBPB;
-with SK.Mitigations.VM_Entry.L1D_Flush;
-with SK.Mitigations.VM_Exit;
-with SK.Mitigations.VM_Entry.Verw;
 with Skp.MCU;
 
 package body SK.MCU
@@ -128,7 +122,8 @@ is
             Dump.Print_MCU_Header (Hdr => UCH));
 
          Perform_Update;
-         Revision.Get_Update_Revision (Value => Rev);
+         pragma Debug
+           (Revision.Get_Update_Revision (Value => Rev));
          pragma Debug
            (Rev = UCH.Update_Revision,
             Dump.Print_Message
@@ -142,27 +137,6 @@ is
                & ": ERROR - Update failed, revision still "
                & Strings.Img (Rev)));
       end if;
-
-      --  Fail closed if the loaded revision is below the floor required by
-      --  the mitigation policy.
-      Mitigations.MCU.Check_MCU_Revision (Revision => Rev);
-
-      --  Fail closed if the IA32_ARCH_CAPABILITIES value does not satisfy
-      --  the required mask.
-      Mitigations.Check_Arch_Cap;
-
-      --  Fail closed if the CPU does not support IA32_PRED_CMD.IBPB.
-      Mitigations.VM_Entry.IBPB.Check;
-
-      --  Fail closed if the CPU does not support the VERW buffer clear
-      --  (MD_CLEAR).
-      Mitigations.VM_Entry.Verw.Check;
-
-      --  Fail closed if the CPU does not support the L1D flush (FLUSH_L1D).
-      Mitigations.VM_Entry.L1D_Flush.Check;
-
-      --  Fail closed if the CPU does not support the legacy IBRS re-assert.
-      Mitigations.VM_Exit.Check;
    end Process;
 
 end SK.MCU;

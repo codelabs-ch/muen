@@ -1163,9 +1163,10 @@ is
          MP.Wait_For_All;
 
          --D @Item List => impl_kernel_init_steps
-         --D Perform Intel microcode update on all cores. This is only done
-         --D if the policy specifies an MCU blob.
+         --D Perform the optional Intel microcode update on all cores, then
+         --D verify the mitigation policy prerequisites on all cores.
          MCU.Process;
+         Mitigations.Check_Boot;
 
          --D @Item List => impl_kernel_init_steps
          --D Enable VMX and enter VMX root-mode.

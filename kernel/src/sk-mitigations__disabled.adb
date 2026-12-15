@@ -21,6 +21,6 @@ with
    SPARK_Mode => Off
 is
 
-   procedure Check_Arch_Cap is null;
+   procedure Check_Boot is null;
 
 end SK.Mitigations;

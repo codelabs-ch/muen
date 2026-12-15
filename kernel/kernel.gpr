@@ -38,6 +38,7 @@ project Kernel is
    Preprocessor_Switches := ();
    MCU_Pkg := "";
    Mitigations_Pkg := "";
+   Mitigations_Arch_Cap_Pkg := "";
    MCU_Mitigations_Pkg := "";
    VM_Entry_Pkg := "";
    VM_Entry_Ibpb_Pkg := "";
@@ -99,21 +100,21 @@ project Kernel is
       when "False" => MCU_Pkg := "disabled";
    end case;
 
-   --  Select the SK.Mitigations and SK.Mitigations.MCU package bodies:
-   --  without the mitigation policy both are "disabled" (null checks). With
-   --  the policy enabled, the MCU revision floor (SK.Mitigations.MCU) is
-   --  always checked, while the ARCH_CAP check (SK.Mitigations) is "enabled"
-   --  only when the policy requires IA32_ARCH_CAPABILITIES bits - otherwise
-   --  it is compiled out entirely, as the MSR may not be readable on such a
-   --  target (empty <archCapabilities/> at collection time). The VM-entry
-   --  mitigations (SK.Mitigations.VM_Entry) follow the same pattern: their
-   --  body is "enabled" only when a vmEntry mitigation leaf is enabled.
+   --  Select the SK.Mitigations, SK.Mitigations.Arch_Cap and
+   --  SK.Mitigations.MCU package bodies. Mitigations_Enabled selects the
+   --  aggregate checks and the MCU revision floor. Arch_Cap_Check_Enabled
+   --  selects the ARCH_CAP check; it is compiled out entirely when no bits
+   --  are required, as the MSR may not be readable on such a target (empty
+   --  <archCapabilities/> at collection time). MCU_Enabled only selects the
+   --  optional microcode update. The VM-entry and VM-exit leaves follow the
+   --  same build-time selection pattern.
    case Policy.Mitigations_Enabled is
       when "True" =>
+         Mitigations_Pkg := "enabled";
          MCU_Mitigations_Pkg := "enabled";
          case Policy.Arch_Cap_Check_Enabled is
-            when "True"  => Mitigations_Pkg := "enabled";
-            when "False" => Mitigations_Pkg := "disabled";
+            when "True"  => Mitigations_Arch_Cap_Pkg := "enabled";
+            when "False" => Mitigations_Arch_Cap_Pkg := "disabled";
          end case;
          case Policy.VM_Entry_Enabled is
             when "True"  => VM_Entry_Pkg := "enabled";
@@ -136,13 +137,14 @@ project Kernel is
             when "False" => VM_Exit_Pkg := "disabled";
          end case;
       when "False" =>
-         MCU_Mitigations_Pkg    := "disabled";
-         Mitigations_Pkg        := "disabled";
-         VM_Entry_Pkg           := "disabled";
-         VM_Entry_Ibpb_Pkg      := "disabled";
-         VM_Entry_Verw_Pkg      := "disabled";
-         VM_Entry_L1d_Flush_Pkg := "disabled";
-         VM_Exit_Pkg := "disabled";
+         MCU_Mitigations_Pkg      := "disabled";
+         Mitigations_Pkg          := "disabled";
+         Mitigations_Arch_Cap_Pkg := "disabled";
+         VM_Entry_Pkg             := "disabled";
+         VM_Entry_Ibpb_Pkg        := "disabled";
+         VM_Entry_Verw_Pkg        := "disabled";
+         VM_Entry_L1d_Flush_Pkg   := "disabled";
+         VM_Exit_Pkg              := "disabled";
    end case;
 
    for Languages use ("Ada") & Extra_Languages;
@@ -178,6 +180,7 @@ project Kernel is
       for Body_Suffix ("Asm_Cpp") use ".S";
       for Body ("SK.MCU") use "sk-mcu__" & MCU_Pkg & ".adb";
       for Body ("SK.Mitigations") use "sk-mitigations__" & Mitigations_Pkg & ".adb";
+      for Body ("SK.Mitigations.Arch_Cap") use "sk-mitigations-arch_cap__" & Mitigations_Arch_Cap_Pkg & ".adb";
       for Body ("SK.Mitigations.MCU") use "sk-mitigations-mcu__" & MCU_Mitigations_Pkg & ".adb";
       for Body ("SK.Mitigations.VM_Entry") use "sk-mitigations-vm_entry__" & VM_Entry_Pkg & ".adb";
       for Body ("SK.Mitigations.VM_Entry.IBPB") use "sk-mitigations-vm_entry-ibpb__" & VM_Entry_Ibpb_Pkg & ".adb";

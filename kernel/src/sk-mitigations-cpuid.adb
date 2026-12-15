@@ -28,6 +28,8 @@ pragma $Release_Warnings (On, "unit * is not referenced");
 package body SK.Mitigations.Cpuid
 is
 
+   CPUID_LEAF_FEATURES : constant := 16#7#;
+
    -------------------------------------------------------------------------
 
    procedure Check_Cpuid_Feature
@@ -43,7 +45,7 @@ is
       Ctx        : SK.Crash_Audit_Types.Mitigations_Context_Type
         := SK.Crash_Audit_Types.Null_Mitigations_Context;
    begin
-      Unused_EAX := 16#7#;
+      Unused_EAX := CPUID_LEAF_FEATURES;
       Unused_ECX := Subleaf;
       SK.CPU.CPUID
         (EAX => Unused_EAX,
@@ -57,9 +59,12 @@ is
          pragma Debug
            (Apic.Is_BSP,
             Dump.Print_Message
-              (Msg => "CPUID.07H.00H:EDX[bit "
-               & SK.Strings.Img (Item => Byte (Bit))
-               & "] not set, mitigation unsupported, system init failure"));
+              (Msg =>
+                 "CPUID."
+                 & SK.Strings.Img_Nobase (Byte (CPUID_LEAF_FEATURES))
+                 & "H.00H:EDX[bit "
+                 & SK.Strings.Img (Item => Byte (Bit))
+                 & "] not set, mitigation unsupported, system init failure"));
          Ctx.Cpuid_Value := EDX;
          SK.Crash_Audit.Allocate (Audit => Audit);
          SK.Crash_Audit.Set_Reason

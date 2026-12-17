@@ -31,7 +31,8 @@ is
    procedure Flush
    with
       Global  => (In_Out => X86_64.State),
-      Depends => (X86_64.State =>+ X86_64.State);
+      Depends => (X86_64.State =>+ X86_64.State),
+      Inline_Always;
 
    --  Verify IA32_PRED_CMD.IBPB support (CPUID.07H.00H:EDX[26]); on failure
    --  record a crash audit entry and restart.

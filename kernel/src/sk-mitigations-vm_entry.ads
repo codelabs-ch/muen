@@ -34,6 +34,7 @@ is
    procedure Run
    with
       Global  => (In_Out => X86_64.State),
-      Depends => (X86_64.State =>+ X86_64.State);
+      Depends => (X86_64.State =>+ X86_64.State),
+      Inline_Always;
 
 end SK.Mitigations.VM_Entry;

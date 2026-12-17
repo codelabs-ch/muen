@@ -32,7 +32,8 @@ is
    procedure Clear
    with
       Global  => (In_Out => X86_64.State),
-      Depends => (X86_64.State =>+ X86_64.State);
+      Depends => (X86_64.State =>+ X86_64.State),
+      Inline_Always;
 
    --  Verify VERW buffer-clear support (CPUID.07H.00H:EDX[10] MD_CLEAR);
    --  on failure record a crash audit entry and restart.

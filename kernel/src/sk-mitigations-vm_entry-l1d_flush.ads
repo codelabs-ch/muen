@@ -31,7 +31,8 @@ is
    procedure Flush
    with
       Global  => (In_Out => X86_64.State),
-      Depends => (X86_64.State =>+ X86_64.State);
+      Depends => (X86_64.State =>+ X86_64.State),
+      Inline_Always;
 
    --  Verify FLUSH_L1D support (CPUID.07H.00H:EDX[28]); on failure record a
    --  crash audit entry and restart.

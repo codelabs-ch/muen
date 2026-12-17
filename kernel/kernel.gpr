@@ -169,6 +169,7 @@ project Kernel is
         & Preprocessor_Switches
         & Shared.Warning_Switches
         & Extra_Warning_Switches;
+      for Default_Switches ("Asm_Cpp") use ("-Werror=undef");
       for Local_Configuration_Pragmas use external("BUILD_CFG_PATH") & "/restrictions-" & Build_Mode & ".adc";
    end Compiler;
 

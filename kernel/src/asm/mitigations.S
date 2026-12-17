@@ -25,13 +25,13 @@
  * mugenspec-generated sk-mitigations.h is not implemented below. Drop the
  * #error of a mitigation when its primitive is implemented.
  */
-#if defined (SK_MIT_EIBRS)
+#if SK_MIT_EIBRS
 #error "eibrs selected but not implemented in the kernel"
 #endif
-#if defined (SK_MIT_BHI_DIS_S)
+#if SK_MIT_BHI_DIS_S
 #error "bhiDisS selected but not implemented in the kernel"
 #endif
-#if defined (SK_MIT_RSB_STUFFING_SINGLECALL)
+#if SK_MIT_RSB_STUFFING_SINGLECALL
 #error "rsbStuffing singleCall selected but not implemented in the kernel"
 #endif
 
@@ -119,16 +119,16 @@
 /*
  * Mitigation preamble of the VM-exit path, invoked once at the top of
  * vmx_exit_handler before any RET of the exit path. A primitive is compiled
- * in iff its selection define is present.
+ * in when its selection define is 1.
  */
 .macro vmx_exit_mitigations_preamble
-#if defined (SK_MIT_IBRS_LEGACY)
+#if SK_MIT_IBRS_LEGACY
 	set_ibrs
 #endif
-#if defined (SK_MIT_RSB_STUFFING_FULLFILL32)
+#if SK_MIT_RSB_STUFFING_FULLFILL32
 	fill_return_buffer
 #endif
-#if defined (SK_MIT_BHB_LOOP)
+#if SK_MIT_BHB_LOOP
 	clear_branch_history
 #endif
 .endm

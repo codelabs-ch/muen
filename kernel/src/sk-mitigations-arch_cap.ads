@@ -22,7 +22,10 @@ with SK.CPU_Info;
 with SK.Crash_Audit;
 
 --D @Interface
---D This package verifies the IA32_ARCH_CAPABILITIES required mask.
+--D This package verifies the IA32_ARCH_CAPABILITIES required mask. The
+--D check is skipped entirely when the policy requires no bits, because the
+--D MSR may not be readable on such a target (empty <archCapabilities/> at
+--D collection time).
 package SK.Mitigations.Arch_Cap
 is
 

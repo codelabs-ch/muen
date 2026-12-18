@@ -37,15 +37,15 @@ project Kernel is
    Extra_Compiler_Switches := ();
    Preprocessor_Switches := ();
 
-   MCU_Pkg := "";
-   Mitigations_Pkg := "";
-   Mitigations_Arch_Cap_Pkg := "";
-   Mitigations_MCU_Pkg := "";
-   Mitigations_VM_Entry_Pkg := "";
-   Mitigations_VM_Entry_Ibpb_Pkg := "";
-   Mitigations_VM_Entry_Verw_Pkg := "";
-   Mitigations_VM_Entry_L1d_Flush_Pkg := "";
-   Mitigations_VM_Exit_Pkg := "";
+   MCU_Pkg := "disabled";
+   Mitigations_Pkg := "disabled";
+   Mitigations_Arch_Cap_Pkg := "disabled";
+   Mitigations_MCU_Pkg := "disabled";
+   Mitigations_VM_Entry_Pkg := "disabled";
+   Mitigations_VM_Entry_Ibpb_Pkg := "disabled";
+   Mitigations_VM_Entry_Verw_Pkg := "disabled";
+   Mitigations_VM_Entry_L1d_Flush_Pkg := "disabled";
+   Mitigations_VM_Exit_Pkg := "disabled";
 
    case Build_Mode is
       when "debug" =>
@@ -98,16 +98,9 @@ project Kernel is
 
    case Policy.MCU_Enabled is
       when "True"  => MCU_Pkg := "enabled";
-      when "False" => MCU_Pkg := "disabled";
+      when "False" => null;
    end case;
 
-   --  Select the Mitigations, Mitigations.Arch_Cap and Mitigations.MCU
-   --  package bodies. Mitigations_Enabled selects the boot checks.
-   --  Arch_Cap_Check_Enabled selects the ARCH_CAP check; it is compiled out
-   --  entirely when no bits are required, as the MSR may not be readable on
-   --  such a target (empty <archCapabilities/> at collection time).
-   --  The VM-entry and VM-exit leaves follow the same build-time selection
-   --  pattern.
    case Policy.Mitigations_Enabled is
       when "True" =>
          Mitigations_Pkg     := "enabled";
@@ -136,15 +129,7 @@ project Kernel is
             when "True"  => Mitigations_VM_Exit_Pkg := "enabled";
             when "False" => Mitigations_VM_Exit_Pkg := "disabled";
          end case;
-      when "False" =>
-         Mitigations_MCU_Pkg                := "disabled";
-         Mitigations_Pkg                    := "disabled";
-         Mitigations_Arch_Cap_Pkg           := "disabled";
-         Mitigations_VM_Entry_Pkg           := "disabled";
-         Mitigations_VM_Entry_Ibpb_Pkg      := "disabled";
-         Mitigations_VM_Entry_Verw_Pkg      := "disabled";
-         Mitigations_VM_Entry_L1d_Flush_Pkg := "disabled";
-         Mitigations_VM_Exit_Pkg            := "disabled";
+      when "False" => null;
    end case;
 
    for Languages use ("Ada") & Extra_Languages;

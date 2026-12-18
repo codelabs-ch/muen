@@ -30,7 +30,7 @@ is
    --  Verify the enabled mitigation policy prerequisites: microcode
    --  revision floor, IA32_ARCH_CAPABILITIES mask and CPUID features.
    --  On failure record a crash audit entry and restart.
-   procedure Check_Boot
+   procedure Check_State
    with
       Global  => (Input  => CPU_Info.APIC_ID,
                   In_Out => (Crash_Audit.State, X86_64.State)),

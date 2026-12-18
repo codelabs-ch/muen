@@ -28,7 +28,7 @@ is
 
    -------------------------------------------------------------------------
 
-   procedure Check_Boot
+   procedure Check_State
    is
    begin
       MCU.Check;
@@ -37,6 +37,6 @@ is
       VM_Entry.Verw.Check;
       VM_Entry.L1D_Flush.Check;
       VM_Exit.Check;
-   end Check_Boot;
+   end Check_State;
 
 end SK.Mitigations;

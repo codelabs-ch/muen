@@ -21,6 +21,6 @@ with
    SPARK_Mode => Off
 is
 
-   procedure Check_Boot is null;
+   procedure Check_State is null;
 
 end SK.Mitigations;

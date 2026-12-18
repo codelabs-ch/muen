@@ -27,7 +27,6 @@ with SK.CPU;
 with SK.Constants;
 with SK.Dump;
 with SK.KC;
-with SK.Mitigations;
 with SK.Mitigations.VM_Entry;
 with SK.Version;
 with SK.Power;
@@ -808,8 +807,6 @@ is
 
       use type Skp.Scheduling.Scheduling_Partition_Range;
 
-      --  Scheduling partition of the subject that caused the exit, used to
-      --  detect a partition change before the next entry.
       Previous_Partition : Skp.Scheduling.Scheduling_Partition_Range;
       Next_Partition     : Skp.Scheduling.Scheduling_Partition_Range;
    begin
@@ -916,17 +913,6 @@ is
       Inject_Interrupt (Subject_ID => Current_Subject);
 
       --D @Text Section => impl_exit_handler
-      --D If the next subject is in a different scheduling partition, the
-      --D VM-entry mitigation primitives (IBPB, L1D flush, VERW) are
-      --D executed to clear the branch predictor, L1D and fill-buffer state
-      --D of the previous subject.
-      Next_Partition := Skp.Scheduling.Get_Scheduling_Partition_ID
-        (Subject_ID => Current_Subject);
-      if Previous_Partition /= Next_Partition then
-         Mitigations.VM_Entry.Run;
-      end if;
-
-      --D @Text Section => impl_exit_handler
       --D \paragraph{}
       --D Finally, the VMX preemption timer is armed, the FPU and subject states
       --D are restored, see \ref{impl_subjects_state_restore}. Additionally, to
@@ -938,6 +924,17 @@ is
       Subjects.Restore_State
         (ID   => Current_Subject,
          Regs => Subject_Registers);
+
+      --D @Text Section => impl_exit_handler
+      --D If the next subject is in a different scheduling partition, the
+      --D VM-entry mitigation primitives are executed to clear
+      --D micro-architectural state of the previous subject.
+      Next_Partition := Skp.Scheduling.Get_Scheduling_Partition_ID
+        (Subject_ID => Current_Subject);
+      if Previous_Partition /= Next_Partition then
+         Mitigations.VM_Entry.Run;
+      end if;
+
       --D @Text Section => impl_exit_handler
       --D The register values of the subject to be executed are returned by the
       --D procedure. The calling assembler code then performs an entry to
@@ -1166,7 +1163,7 @@ is
          --D Perform the optional Intel microcode update on all cores, then
          --D verify the mitigation policy prerequisites on all cores.
          MCU.Process;
-         Mitigations.Check_Boot;
+         Mitigations.Check_State;
 
          --D @Item List => impl_kernel_init_steps
          --D Enable VMX and enter VMX root-mode.
@@ -1200,8 +1197,8 @@ is
                Regs => Subject_Registers);
             FPU.Restore_State (ID => Current_Subject);
 
-            --  Flush the BTB before the first subject entry (the kernel boot
-            --  code populated the branch predictor state).
+            --  Execute the VM-entry mitigation primitives to clear
+            --  micro-architectural state before the first subject entry.
             Mitigations.VM_Entry.Run;
          end;
       end;

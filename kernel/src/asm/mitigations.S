@@ -101,28 +101,18 @@
  * bit. Mirrors RESTORE_HOST_SPEC_CTRL_BODY, arch/x86/kvm/vmenter.h, Linux
  * f47d223627f8. The host value is IBRS = 1, SSBD = 0 (IA32_SPEC_CTRL = 1),
  * see SDM Vol. 4, Table 2-2, MSR 0x48.
- *
- * The preamble may only use r15 (saved by the caller) and rsp; the other
- * GPRs still hold guest state, hence the save/restore of rax/rdx/rcx
- * around the WRMSR.
  */
 .macro set_ibrs
-	push %rax
-	push %rdx
-	push %rcx
 	mov $IA32_SPEC_CTRL, %ecx
 	mov $IA32_SPEC_CTRL_IBRS, %eax
 	xor %edx, %edx
 	wrmsr
-	pop %rcx
-	pop %rdx
-	pop %rax
 .endm
 
 /*
- * Mitigation preamble of the VM-exit path, invoked once at the top of
- * vmx_exit_handler before any RET of the exit path. A primitive is compiled
- * in when its selection define is 1.
+ * Mitigation preamble of the VM-exit path, invoked after all guest registers
+ * have been saved and cleared, before handle_vmx_exit. A primitive is
+ * compiled in when its selection define is 1.
  */
 .macro vmx_exit_mitigations_preamble
 #if SK_MIT_IBRS_LEGACY

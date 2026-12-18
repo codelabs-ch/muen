@@ -31,10 +31,6 @@ vmx_exit_handler_ptr:
 vmx_exit_handler:
 	push %r15
 	xor  %r15, %r15
-	/* Mitigations preamble: may use only r15 (saved above) and rsp,
-	 * which it must restore; the other GPRs still hold guest state
-	 * until saved below. */
-	vmx_exit_mitigations_preamble
 	push %r14
 	xor  %r14, %r14
 	push %r13
@@ -65,6 +61,9 @@ vmx_exit_handler:
 	mov %cr2, %rax
 	push %rax
 	xor  %rax, %rax
+	/* Mitigations preamble: all guest registers are saved and cleared;
+	 * the macros may clobber registers but must keep rsp balanced. */
+	vmx_exit_mitigations_preamble
 	mov %rsp, %rdi
 	call handle_vmx_exit
 

@@ -22,8 +22,7 @@
 
 /*
  * Selection validation: fail the build when a mitigation selected by the
- * mugenspec-generated sk-mitigations.h is not implemented below. Drop the
- * #error of a mitigation when its primitive is implemented.
+ * mugenspec-generated sk-mitigations.h is not implemented below.
  */
 #if SK_MIT_EIBRS
 #error "eibrs selected but not implemented in the kernel"

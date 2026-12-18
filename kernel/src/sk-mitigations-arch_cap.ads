@@ -22,14 +22,15 @@ with SK.CPU_Info;
 with SK.Crash_Audit;
 
 --D @Interface
---D This package verifies the IA32_ARCH_CAPABILITIES required mask. The
---D check is skipped entirely when the policy requires no bits, because the
---D MSR may not be readable on such a target (empty <archCapabilities/> at
---D collection time).
+--D This package verifies that the required IA32_ARCH_CAPABILITIES bits
+--D are set. The check is skipped entirely when the policy requires no bits,
+--D because the MSR may not be readable on such a target (empty
+--D <archCapabilities/> at collection time).
 package SK.Mitigations.Arch_Cap
 is
 
-   --  Verify (IA32_ARCH_CAPABILITIES and Mask) = Mask; on failure record
+   --  Verify that the required bits in IA32_ARCH_CAPABILITIES are set,
+   --  i.e. (IA32_ARCH_CAPABILITIES and Mask) = Mask; on failure record
    --  a crash audit entry and restart. Skipped (no MSR read) on targets
    --  without required ARCH_CAP bits.
    procedure Check

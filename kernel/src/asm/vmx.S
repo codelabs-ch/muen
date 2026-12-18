@@ -62,7 +62,11 @@ vmx_exit_handler:
 	push %rax
 	xor  %rax, %rax
 	/* Mitigations preamble: all guest registers are saved and cleared;
-	 * the macros may clobber registers but must keep rsp balanced. */
+	 * the macros may clobber registers but must keep rsp balanced. It
+	 * MUST run before the first post-preamble indirect branch or return
+	 * in the kernel exit path, so kernel execution cannot speculate
+	 * using guest-controlled predictor state. Its RSB/BHB sequences
+	 * intentionally contain RETs. */
 	vmx_exit_mitigations_preamble
 	mov %rsp, %rdi
 	call handle_vmx_exit

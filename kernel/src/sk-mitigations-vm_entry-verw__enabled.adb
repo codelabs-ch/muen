@@ -19,7 +19,6 @@
 with System.Machine_Code;
 
 with SK.Constants;
-with SK.Crash_Audit_Types;
 
 package body SK.Mitigations.VM_Entry.Verw
 is
@@ -46,13 +45,22 @@ is
    -------------------------------------------------------------------------
 
    procedure Check
+     (Reason  :    out Crash_Audit_Types.Reason_Type;
+      Context : in out Crash_Audit_Types.Mitigations_Context_Type)
    is
+      Is_Valid : Boolean;
    begin
       --  CPUID.07H.00H:EDX[10] = MD_CLEAR, see SDM Vol. 2 CPUID leaf 7.
       Check_Cpuid_Feature
-        (Subleaf => 0,
-         Bit     => 10,
-         Reason  => Crash_Audit_Types.Mitigations_Cpuid_Md_Clear);
+        (Subleaf  => 0,
+         Bit      => 10,
+         Is_Valid => Is_Valid,
+         Context  => Context);
+      if Is_Valid then
+         Reason := Crash_Audit_Types.Reason_Undefined;
+      else
+         Reason := Crash_Audit_Types.Mitigations_Cpuid_Md_Clear;
+      end if;
    end Check;
 
 end SK.Mitigations.VM_Entry.Verw;

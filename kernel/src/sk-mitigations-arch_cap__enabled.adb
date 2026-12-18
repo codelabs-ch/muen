@@ -19,7 +19,6 @@
 with Interfaces;
 
 with SK.CPU;
-with SK.Crash_Audit_Types;
 
 pragma $Release_Warnings
   (Off, "unit * is not referenced", Reason => "Only used for debug output");
@@ -38,37 +37,33 @@ is
    -------------------------------------------------------------------------
 
    procedure Check
+     (Reason  :    out Crash_Audit_Types.Reason_Type;
+      Context : in out Crash_Audit_Types.Mitigations_Context_Type)
    is
-      Audit   : Crash_Audit.Entry_Type;
-      Value   : constant Interfaces.Unsigned_64 := CPU.Get_MSR64
+      Is_Valid : Boolean;
+      Value    : constant Interfaces.Unsigned_64 := CPU.Get_MSR64
         (Register => IA32_ARCH_CAPABILITIES);
-      Mask    : constant Interfaces.Unsigned_64
+      Mask     : constant Interfaces.Unsigned_64
         := Interfaces.Unsigned_64 (Skp.Mitigations.Arch_Cap_Mask);
-      Mit_Ctx : Crash_Audit_Types.Mitigations_Context_Type
-        := Crash_Audit_Types.Null_Mitigations_Context;
    begin
-      if (Value and Mask) /= Mask then
+      Context.Arch_Cap_Value := Value;
+      Context.Arch_Cap_Mask  := Mask;
+      Is_Valid := (Value and Mask) = Mask;
 
-         --  Common info is only logged on BSP.
+      --  Common info is only logged on BSP.
 
-         pragma Debug
-           (Apic.Is_BSP,
-            Dump.Print_Message
-              (Msg => "IA32_ARCH_CAPABILITIES: Value "
-               & Strings.Img (Item => Value)
-               & " does not satisfy required mask "
-               & Strings.Img (Item => Mask)
-               & ", system init failure"));
-         Mit_Ctx.Arch_Cap_Value := Value;
-         Mit_Ctx.Arch_Cap_Mask  := Mask;
-         Crash_Audit.Allocate (Audit => Audit);
-         Crash_Audit.Set_Reason
-           (Audit  => Audit,
-            Reason => Crash_Audit_Types.Mitigations_Arch_Cap);
-         Crash_Audit.Set_Mitigations_Context
-           (Audit   => Audit,
-            Context => Mit_Ctx);
-         Crash_Audit.Finalize (Audit => Audit);
+      pragma Debug
+        (not Is_Valid and Apic.Is_BSP,
+         Dump.Print_Message
+           (Msg => "IA32_ARCH_CAPABILITIES: Value "
+            & Strings.Img (Item => Value)
+            & " does not satisfy required mask "
+            & Strings.Img (Item => Mask)
+            & ", system init failure"));
+      if Is_Valid then
+         Reason := Crash_Audit_Types.Reason_Undefined;
+      else
+         Reason := Crash_Audit_Types.Mitigations_Arch_Cap;
       end if;
    end Check;
 

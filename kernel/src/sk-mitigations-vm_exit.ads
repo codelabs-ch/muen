@@ -18,8 +18,7 @@
 
 with X86_64;
 
-with SK.CPU_Info;
-with SK.Crash_Audit;
+with SK.Crash_Audit_Types;
 
 --D @Interface
 --D This package verifies the hardware prerequisites of the enabled VM-exit
@@ -28,16 +27,13 @@ package SK.Mitigations.VM_Exit
 is
 
    --  Verify that the enabled VM-exit mitigation primitives are supported;
-   --  on failure record a crash audit entry and restart.
+   --  set Reason on failure.
    procedure Check
+     (Reason  :    out Crash_Audit_Types.Reason_Type;
+      Context : in out Crash_Audit_Types.Mitigations_Context_Type)
    with
-      Global  => (Input  => CPU_Info.APIC_ID,
-                  In_Out => (Crash_Audit.State, X86_64.State)),
-      Depends => (Crash_Audit.State => (Crash_Audit.State,
-                                        CPU_Info.APIC_ID,
-                                        X86_64.State),
-                  X86_64.State      => (Crash_Audit.State,
-                                        CPU_Info.APIC_ID,
-                                        X86_64.State));
+      Global  => (Input => X86_64.State),
+      Depends => (Context =>+ X86_64.State,
+                  Reason  => X86_64.State);
 
 end SK.Mitigations.VM_Exit;

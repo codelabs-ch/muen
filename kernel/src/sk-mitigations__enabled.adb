@@ -38,28 +38,51 @@ is
    -------------------------------------------------------------------------
 
    procedure Check_State
+     (Reason  : out Crash_Audit_Types.Reason_Type;
+      Context : out Crash_Audit_Types.Mitigations_Context_Type)
    is
+      use type Crash_Audit_Types.Reason_Type;
    begin
-      MCU.Check;
-      Arch_Cap.Check;
-      VM_Entry.Check_Prerequisites;
-      VM_Exit.Check;
+      Context := Crash_Audit_Types.Null_Mitigations_Context;
+
+      MCU.Check
+        (Reason  => Reason,
+         Context => Context);
+      if Reason /= Crash_Audit_Types.Reason_Undefined then
+         return;
+      end if;
+
+      Arch_Cap.Check
+        (Reason  => Reason,
+         Context => Context);
+      if Reason /= Crash_Audit_Types.Reason_Undefined then
+         return;
+      end if;
+
+      VM_Entry.Check_Prerequisites
+        (Reason  => Reason,
+         Context => Context);
+      if Reason /= Crash_Audit_Types.Reason_Undefined then
+         return;
+      end if;
+
+      VM_Exit.Check
+        (Reason  => Reason,
+         Context => Context);
    end Check_State;
 
    -------------------------------------------------------------------------
 
    procedure Check_Cpuid_Feature
-     (Subleaf : Interfaces.Unsigned_32;
-      Bit     : Natural;
-      Reason  : Crash_Audit_Types.Reason_Type)
+     (Subleaf  : Interfaces.Unsigned_32;
+      Bit      : Natural;
+      Is_Valid :    out Boolean;
+      Context  : in out Crash_Audit_Types.Mitigations_Context_Type)
    is
-      Audit      : Crash_Audit.Entry_Type;
       Unused_EAX : Interfaces.Unsigned_32;
       Unused_EBX : Interfaces.Unsigned_32;
       Unused_ECX : Interfaces.Unsigned_32;
       EDX        : Interfaces.Unsigned_32;
-      Ctx        : Crash_Audit_Types.Mitigations_Context_Type
-        := Crash_Audit_Types.Null_Mitigations_Context;
    begin
       Unused_EAX := CPUID_LEAF_FEATURES;
       Unused_ECX := Subleaf;
@@ -68,29 +91,19 @@ is
          EBX => Unused_EBX,
          ECX => Unused_ECX,
          EDX => EDX);
-      if (EDX and Interfaces.Shift_Left
+      Context.Cpuid_Value := EDX;
+      Is_Valid := (EDX and Interfaces.Shift_Left
         (Value  => Interfaces.Unsigned_32 (1),
-         Amount => Bit)) = 0
-      then
-         pragma Debug
-           (Apic.Is_BSP,
-            Dump.Print_Message
-              (Msg =>
-                 "CPUID."
-                 & Strings.Img_Nobase (Byte (CPUID_LEAF_FEATURES))
-                 & "H.00H:EDX[bit "
-                 & Strings.Img (Item => Byte (Bit))
-                 & "] not set, mitigation unsupported, system init failure"));
-         Ctx.Cpuid_Value := EDX;
-         Crash_Audit.Allocate (Audit => Audit);
-         Crash_Audit.Set_Reason
-           (Audit  => Audit,
-            Reason => Reason);
-         Crash_Audit.Set_Mitigations_Context
-           (Audit   => Audit,
-            Context => Ctx);
-         Crash_Audit.Finalize (Audit => Audit);
-      end if;
+         Amount => Bit)) /= 0;
+      pragma Debug
+        (not Is_Valid and Apic.Is_BSP,
+         Dump.Print_Message
+           (Msg =>
+              "CPUID."
+              & Strings.Img_Nobase (Byte (CPUID_LEAF_FEATURES))
+              & "H.00H:EDX[bit "
+              & Strings.Img (Item => Byte (Bit))
+              & "] not set, mitigation unsupported, system init failure"));
    end Check_Cpuid_Feature;
 
 end SK.Mitigations;

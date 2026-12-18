@@ -18,8 +18,7 @@
 
 with X86_64;
 
-with SK.CPU_Info;
-with SK.Crash_Audit;
+with SK.Crash_Audit_Types;
 
 --D @Interface
 --D This package verifies the microcode revision floor of the mitigation
@@ -27,17 +26,16 @@ with SK.Crash_Audit;
 package SK.Mitigations.MCU
 is
 
-   --  Verify that the loaded microcode revision meets the policy floor; on
-   --  failure record a crash audit entry and restart.
+   --  Verify that the loaded microcode revision meets the policy floor. Fill
+   --  Context with the measured and required revisions, and set Reason on
+   --  failure.
    procedure Check
+     (Reason  :    out Crash_Audit_Types.Reason_Type;
+      Context : in out Crash_Audit_Types.Mitigations_Context_Type)
    with
-      Global  => (Input  => CPU_Info.APIC_ID,
-                  In_Out => (Crash_Audit.State, X86_64.State)),
-      Depends => (Crash_Audit.State => (Crash_Audit.State,
-                                        CPU_Info.APIC_ID,
-                                        X86_64.State),
-                  X86_64.State      => (Crash_Audit.State,
-                                        CPU_Info.APIC_ID,
-                                        X86_64.State));
+      Global  => (In_Out => X86_64.State),
+      Depends => (X86_64.State =>+ null,
+                  Context      =>+ X86_64.State,
+                  Reason       => X86_64.State);
 
 end SK.Mitigations.MCU;

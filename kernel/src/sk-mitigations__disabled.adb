@@ -21,12 +21,28 @@ with
    SPARK_Mode => Off
 is
 
-   procedure Check_State is null;
+   -------------------------------------------------------------------------
+
+   procedure Check_State
+     (Reason  : out Crash_Audit_Types.Reason_Type;
+      Context : out Crash_Audit_Types.Mitigations_Context_Type)
+   is
+   begin
+      Reason  := Crash_Audit_Types.Reason_Undefined;
+      Context := Crash_Audit_Types.Null_Mitigations_Context;
+   end Check_State;
+
+   -------------------------------------------------------------------------
 
    procedure Check_Cpuid_Feature
-     (Subleaf : Interfaces.Unsigned_32;
-      Bit     : Natural;
-      Reason  : Crash_Audit_Types.Reason_Type)
-   is null;
+     (Subleaf  : Interfaces.Unsigned_32;
+      Bit      : Natural;
+      Is_Valid :    out Boolean;
+      Context  : in out Crash_Audit_Types.Mitigations_Context_Type)
+   is
+      pragma Unreferenced (Subleaf, Bit, Context);
+   begin
+      Is_Valid := True;
+   end Check_Cpuid_Feature;
 
 end SK.Mitigations;

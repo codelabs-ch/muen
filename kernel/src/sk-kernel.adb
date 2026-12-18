@@ -1072,7 +1072,9 @@ is
       end if;
 
       declare
-         Init_Ctx : Crash_Audit_Types.Init_Context_Type;
+         Init_Ctx   : Crash_Audit_Types.Init_Context_Type;
+         Mit_Ctx    : Crash_Audit_Types.Mitigations_Context_Type;
+         Mit_Reason : Crash_Audit_Types.Reason_Type;
 
          Valid_Sys_State, Valid_APIC_State, Valid_FPU_State, Valid_MCE_State,
          Valid_VTd_State : Boolean;
@@ -1163,7 +1165,25 @@ is
          --D Perform the optional Intel microcode update on all cores, then
          --D verify the mitigation policy prerequisites on all cores.
          MCU.Process;
-         Mitigations.Check_State;
+         Mitigations.Check_State
+           (Reason  => Mit_Reason,
+            Context => Mit_Ctx);
+
+         if Mit_Reason /= Crash_Audit_Types.Reason_Undefined then
+            declare
+               Audit_Entry : Crash_Audit.Entry_Type;
+            begin
+               Subject_Registers := Arch_Types.Null_CPU_Regs;
+               Crash_Audit.Allocate (Audit => Audit_Entry);
+               Crash_Audit.Set_Reason
+                 (Audit  => Audit_Entry,
+                  Reason => Mit_Reason);
+               Crash_Audit.Set_Mitigations_Context
+                 (Audit   => Audit_Entry,
+                  Context => Mit_Ctx);
+               Crash_Audit.Finalize (Audit => Audit_Entry);
+            end;
+         end if;
 
          --D @Item List => impl_kernel_init_steps
          --D Enable VMX and enter VMX root-mode.

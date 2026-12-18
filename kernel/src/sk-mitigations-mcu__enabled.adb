@@ -18,7 +18,6 @@
 
 with Interfaces;
 
-with SK.Crash_Audit_Types;
 with SK.MCU.Revision;
 
 pragma $Release_Warnings
@@ -36,38 +35,31 @@ is
    -------------------------------------------------------------------------
 
    procedure Check
+     (Reason  :    out Crash_Audit_Types.Reason_Type;
+      Context : in out Crash_Audit_Types.Mitigations_Context_Type)
    is
-      Audit    : Crash_Audit.Entry_Type;
-      Mit_Ctx  : Crash_Audit_Types.Mitigations_Context_Type;
+      Is_Valid : Boolean;
       Revision : Interfaces.Unsigned_32;
    begin
       SK.MCU.Revision.Get_Update_Revision (Value => Revision);
-      if Revision < Skp.Mitigations.Min_MCU_Revision then
-         pragma Debug
-           (Apic.Is_BSP,
-            Dump.Print_Message
-              (Msg => "MCU: Microcode revision "
-               & Strings.Img (Item => Revision)
-               & " below required minimum "
-               & Strings.Img
-                 (Item => Interfaces.Unsigned_64
-                    (Skp.Mitigations.Min_MCU_Revision))
-               & ", system init failure"));
-         Mit_Ctx :=
-           (MCU_Revision      => Revision,
-            Min_MCU_Revision  => Interfaces.Unsigned_32
-              (Skp.Mitigations.Min_MCU_Revision),
-            Arch_Cap_Value    => 0,
-            Arch_Cap_Mask     => 0,
-            Cpuid_Value       => 0);
-         Crash_Audit.Allocate (Audit => Audit);
-         Crash_Audit.Set_Reason
-           (Audit  => Audit,
-            Reason => Crash_Audit_Types.Mitigations_MCU_Floor);
-         Crash_Audit.Set_Mitigations_Context
-           (Audit   => Audit,
-            Context => Mit_Ctx);
-         Crash_Audit.Finalize (Audit => Audit);
+      Context.MCU_Revision := Revision;
+      Context.Min_MCU_Revision :=
+        Interfaces.Unsigned_32 (Skp.Mitigations.Min_MCU_Revision);
+      Is_Valid := Revision >= Skp.Mitigations.Min_MCU_Revision;
+      pragma Debug
+        (not Is_Valid and Apic.Is_BSP,
+         Dump.Print_Message
+           (Msg => "MCU: Microcode revision "
+            & Strings.Img (Item => Revision)
+            & " below required minimum "
+            & Strings.Img
+              (Item => Interfaces.Unsigned_64
+                 (Skp.Mitigations.Min_MCU_Revision))
+            & ", system init failure"));
+      if Is_Valid then
+         Reason := Crash_Audit_Types.Reason_Undefined;
+      else
+         Reason := Crash_Audit_Types.Mitigations_MCU_Floor;
       end if;
    end Check;
 

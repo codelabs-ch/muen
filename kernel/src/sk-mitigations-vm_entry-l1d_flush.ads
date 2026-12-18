@@ -18,8 +18,7 @@
 
 with X86_64;
 
-with SK.CPU_Info;
-with SK.Crash_Audit;
+with SK.Crash_Audit_Types;
 
 --D @Interface
 --D L1D flush (IA32_FLUSH_CMD) primitive, invoked on a scheduling
@@ -34,17 +33,14 @@ is
       Depends => (X86_64.State =>+ X86_64.State),
       Inline_Always;
 
-   --  Verify FLUSH_L1D support (CPUID.07H.00H:EDX[28]); on failure record a
-   --  crash audit entry and restart.
+   --  Verify FLUSH_L1D support (CPUID.07H.00H:EDX[28]); set Reason on
+   --  failure.
    procedure Check
+     (Reason  :    out Crash_Audit_Types.Reason_Type;
+      Context : in out Crash_Audit_Types.Mitigations_Context_Type)
    with
-      Global  => (Input  => CPU_Info.APIC_ID,
-                  In_Out => (Crash_Audit.State, X86_64.State)),
-      Depends => (Crash_Audit.State => (Crash_Audit.State,
-                                        CPU_Info.APIC_ID,
-                                        X86_64.State),
-                  X86_64.State      => (Crash_Audit.State,
-                                        CPU_Info.APIC_ID,
-                                        X86_64.State));
+      Global  => (Input => X86_64.State),
+      Depends => (Context =>+ X86_64.State,
+                  Reason  => X86_64.State);
 
 end SK.Mitigations.VM_Entry.L1D_Flush;

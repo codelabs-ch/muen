@@ -16,23 +16,30 @@
 --  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 --
 
-with SK.Crash_Audit_Types;
-
 package body SK.Mitigations.VM_Exit
 is
 
    -------------------------------------------------------------------------
 
    procedure Check
+     (Reason  :    out Crash_Audit_Types.Reason_Type;
+      Context : in out Crash_Audit_Types.Mitigations_Context_Type)
    is
+      Is_Valid : Boolean;
    begin
       --  CPUID.07H.00H:EDX[26] = IBRS/IBPB support, see SDM Vol. 2 CPUID
       --  leaf 7. The same bit also covers the IA32_SPEC_CTRL MSR used by
       --  the legacy IBRS re-assert.
       Check_Cpuid_Feature
-        (Subleaf => 0,
-         Bit     => CPUID_IBRS_IBPB_BIT,
-         Reason  => Crash_Audit_Types.Mitigations_Cpuid_Ibrs_Ipbp);
+        (Subleaf  => 0,
+         Bit      => CPUID_IBRS_IBPB_BIT,
+         Is_Valid => Is_Valid,
+         Context  => Context);
+      if Is_Valid then
+         Reason := Crash_Audit_Types.Reason_Undefined;
+      else
+         Reason := Crash_Audit_Types.Mitigations_Cpuid_Ibrs_Ipbp;
+      end if;
    end Check;
 
 end SK.Mitigations.VM_Exit;

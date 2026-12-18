@@ -37,11 +37,28 @@ is
    -------------------------------------------------------------------------
 
    procedure Check_Prerequisites
+     (Reason  :    out Crash_Audit_Types.Reason_Type;
+      Context : in out Crash_Audit_Types.Mitigations_Context_Type)
    is
+      use type Crash_Audit_Types.Reason_Type;
    begin
-      IBPB.Check;
-      L1D_Flush.Check;
-      Verw.Check;
+      IBPB.Check
+        (Reason  => Reason,
+         Context => Context);
+      if Reason /= Crash_Audit_Types.Reason_Undefined then
+         return;
+      end if;
+
+      L1D_Flush.Check
+        (Reason  => Reason,
+         Context => Context);
+      if Reason /= Crash_Audit_Types.Reason_Undefined then
+         return;
+      end if;
+
+      Verw.Check
+        (Reason  => Reason,
+         Context => Context);
    end Check_Prerequisites;
 
 end SK.Mitigations.VM_Entry;

@@ -20,11 +20,7 @@ with Interfaces;
 
 with X86_64;
 
-with SK.CPU_Info;
-with SK.Crash_Audit;
 with SK.Crash_Audit_Types;
-
-use type SK.Crash_Audit_Types.Reason_Type;
 
 --D @Interface
 --D This package runs the boot-time mitigation checks. The individual
@@ -34,15 +30,14 @@ is
 
    --  Verify the enabled mitigation policy prerequisites: microcode
    --  revision floor, IA32_ARCH_CAPABILITIES mask and CPUID features.
-   --  On failure record a crash audit entry and restart.
+   --  Return the failure reason and the measured values.
    procedure Check_State
+     (Reason  : out Crash_Audit_Types.Reason_Type;
+      Context : out Crash_Audit_Types.Mitigations_Context_Type)
    with
-      Global  => (Input  => CPU_Info.APIC_ID,
-                  In_Out => (Crash_Audit.State, X86_64.State)),
-      Depends => ((Crash_Audit.State,
-                   X86_64.State)  => (Crash_Audit.State,
-                                      CPU_Info.APIC_ID,
-                                      X86_64.State));
+      Global  => (In_Out => X86_64.State),
+      Depends => (X86_64.State      =>+ null,
+                  (Reason, Context) => X86_64.State);
 
 private
 
@@ -52,25 +47,14 @@ private
    --  primitives. The check is compiled in unconditionally; the
    --  per-mitigation enablement selects which callers exist.
    procedure Check_Cpuid_Feature
-     (Subleaf : Interfaces.Unsigned_32;
-      Bit     : Natural;
-      Reason  : Crash_Audit_Types.Reason_Type)
+     (Subleaf  : Interfaces.Unsigned_32;
+      Bit      : Natural;
+      Is_Valid :    out Boolean;
+      Context  : in out Crash_Audit_Types.Mitigations_Context_Type)
    with
-      Pre     => Bit <= 31
-        and then Reason /= Crash_Audit_Types.Reason_Undefined,
-      Global  => (Input  => CPU_Info.APIC_ID,
-                  In_Out => (Crash_Audit.State, X86_64.State)),
-      Depends => (Crash_Audit.State => (Crash_Audit.State,
-                                        Bit,
-                                        CPU_Info.APIC_ID,
-                                        Reason,
-                                        Subleaf,
-                                        X86_64.State),
-                  X86_64.State      => (Crash_Audit.State,
-                                        Bit,
-                                        CPU_Info.APIC_ID,
-                                        Reason,
-                                        Subleaf,
-                                        X86_64.State));
+      Pre     => Bit <= 31,
+      Global  => (Input => X86_64.State),
+      Depends => (Context  =>+ (Subleaf, X86_64.State),
+                  Is_Valid => (Bit, Subleaf, X86_64.State));
 
 end SK.Mitigations;

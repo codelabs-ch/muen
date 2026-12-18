@@ -21,8 +21,19 @@ with
    SPARK_Mode => Off
 is
 
+   -------------------------------------------------------------------------
+
    procedure Execute is null;
 
-   procedure Check is null;
+   -------------------------------------------------------------------------
+
+   procedure Check
+     (Reason  :    out Crash_Audit_Types.Reason_Type;
+      Context : in out Crash_Audit_Types.Mitigations_Context_Type)
+   is
+      pragma Unreferenced (Context);
+   begin
+      Reason := Crash_Audit_Types.Reason_Undefined;
+   end Check;
 
 end SK.Mitigations.VM_Entry.Verw;

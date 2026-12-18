@@ -18,7 +18,6 @@
 
 with SK.CPU;
 with SK.Crash_Audit_Types;
-with SK.Mitigations.Cpuid;
 
 package body SK.Mitigations.VM_Entry.IBPB
 is
@@ -48,7 +47,7 @@ is
    is
    begin
       --  CPUID.07H.00H:EDX[26] = IBPB support, see SDM Vol. 2 CPUID leaf 7.
-      Cpuid.Check_Cpuid_Feature
+      Check_Cpuid_Feature
         (Subleaf => 0,
          Bit     => 26,
          Reason  => Crash_Audit_Types.Mitigations_Cpuid_Ibrs_Ipbp);

@@ -17,7 +17,6 @@
 --
 
 with SK.Crash_Audit_Types;
-with SK.Mitigations.Cpuid;
 
 package body SK.Mitigations.VM_Exit
 is
@@ -30,7 +29,7 @@ is
       --  CPUID.07H.00H:EDX[26] = IBRS/IBPB support, see SDM Vol. 2 CPUID
       --  leaf 7. The same bit also covers the IA32_SPEC_CTRL MSR used by
       --  the legacy IBRS re-assert.
-      Cpuid.Check_Cpuid_Feature
+      Check_Cpuid_Feature
         (Subleaf => 0,
          Bit     => 26,
          Reason  => Crash_Audit_Types.Mitigations_Cpuid_Ibrs_Ipbp);

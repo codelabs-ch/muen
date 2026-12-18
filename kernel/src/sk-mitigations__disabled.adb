@@ -23,4 +23,10 @@ is
 
    procedure Check_State is null;
 
+   procedure Check_Cpuid_Feature
+     (Subleaf : Interfaces.Unsigned_32;
+      Bit     : Natural;
+      Reason  : Crash_Audit_Types.Reason_Type)
+   is null;
+
 end SK.Mitigations;

@@ -32,7 +32,7 @@ is
    begin
       --  IBPB: flush the branch predictor before entering the next subject.
       --  Mirrors write_ibpb(), arch/x86/entry/entry.S, Linux master
-      --  f47d223627f8 (2026-10-19). Linux additionally fills the RSB after
+      --  f47d223627f8. Linux additionally fills the RSB after
       --  IBPB when X86_BUG_IBPB_NO_RET is set (AMD in current Linux); not
       --  needed on the Intel target.
       CPU.Write_MSR64

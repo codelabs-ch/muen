@@ -25,9 +25,7 @@ is
 
    -------------------------------------------------------------------------
 
-   --  Execute the enabled VM-entry mitigation primitives (crossing-gated at
-   --  the call site): IBPB branch predictor flush, L1D cache flush and VERW
-   --  buffer clear.
+   --  Execute the enabled VM-entry mitigation primitives.
    procedure Run
    is
    begin
@@ -35,5 +33,15 @@ is
       L1D_Flush.Execute;
       Verw.Execute;
    end Run;
+
+   -------------------------------------------------------------------------
+
+   procedure Check_Prerequisites
+   is
+   begin
+      IBPB.Check;
+      L1D_Flush.Check;
+      Verw.Check;
+   end Check_Prerequisites;
 
 end SK.Mitigations.VM_Entry;

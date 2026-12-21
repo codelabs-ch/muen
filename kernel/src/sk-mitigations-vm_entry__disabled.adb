@@ -23,4 +23,6 @@ is
 
    procedure Run is null;
 
+   procedure Check_Prerequisites is null;
+
 end SK.Mitigations.VM_Entry;

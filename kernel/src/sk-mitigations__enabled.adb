@@ -27,9 +27,7 @@ pragma $Release_Warnings (On, "unit * is not referenced");
 
 with SK.Mitigations.Arch_Cap;
 with SK.Mitigations.MCU;
-with SK.Mitigations.VM_Entry.IBPB;
-with SK.Mitigations.VM_Entry.L1D_Flush;
-with SK.Mitigations.VM_Entry.Verw;
+with SK.Mitigations.VM_Entry;
 with SK.Mitigations.VM_Exit;
 
 package body SK.Mitigations
@@ -44,9 +42,7 @@ is
    begin
       MCU.Check;
       Arch_Cap.Check;
-      VM_Entry.IBPB.Check;
-      VM_Entry.Verw.Check;
-      VM_Entry.L1D_Flush.Check;
+      VM_Entry.Check_Prerequisites;
       VM_Exit.Check;
    end Check_State;
 

@@ -20,7 +20,7 @@ ENTRY(kernel_entry_point)
 
 SECTIONS
 {
-	. = 0x00100000;
+	. = kernel_text_addr;
 
 	.text :
 	{
@@ -36,22 +36,22 @@ SECTIONS
 		trampoline_end = .;
 	}
 
-	.data 0x00120000 : AT (0x00120000)
+	.data kernel_data_addr : AT (kernel_data_addr)
 	{
 		*(.data .data.*)
 	}
 
-	.bss 0x00122000 :
+	.bss kernel_bss_addr :
 	{
 		*(.bss .bss.*)
 	}
 
-	.globaldata 0x0012b000 :
+	.globaldata kernel_global_data_addr :
 	{
 		*(.globaldata)
 	}
 
-	.rodata 0x0012f000 :
+	.rodata kernel_ro_addr :
 	{
 		*(.rodata .rodata.*)
 	}

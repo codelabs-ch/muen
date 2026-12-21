@@ -46,6 +46,8 @@ is
 
 private
 
+   CPUID_IBRS_IBPB_BIT : constant := 26;
+
    --  Shared boot-time CPUID feature check for the enabled mitigation
    --  primitives. The check is compiled in unconditionally; the
    --  per-mitigation enablement selects which callers exist.

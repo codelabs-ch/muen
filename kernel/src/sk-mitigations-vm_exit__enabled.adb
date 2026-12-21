@@ -31,7 +31,7 @@ is
       --  the legacy IBRS re-assert.
       Check_Cpuid_Feature
         (Subleaf => 0,
-         Bit     => 26,
+         Bit     => CPUID_IBRS_IBPB_BIT,
          Reason  => Crash_Audit_Types.Mitigations_Cpuid_Ibrs_Ipbp);
    end Check;
 

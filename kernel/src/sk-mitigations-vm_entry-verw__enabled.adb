@@ -22,22 +22,25 @@ with SK.Constants;
 with SK.Crash_Audit_Types;
 
 package body SK.Mitigations.VM_Entry.Verw
-with
-   SPARK_Mode => Off
 is
 
+   -------------------------------------------------------------------------
+
    procedure Execute
+   with
+      SPARK_Mode => Off
    is
       --  VERW operand: a data segment selector. Executing VERW against a
       --  valid data selector clears the fill buffers (MD_CLEAR). Mirrors
       --  x86_clear_cpu_buffers(), arch/x86/include/asm/nospec-branch.h,
-      --  Linux master f47d223627f8 (2026-10-19).
+      --  Linux master f47d223627f8.
       Slot : constant Word16 := Constants.SEL_KERN_DATA;
    begin
       System.Machine_Code.Asm
         (Template => "verw %0",
          Inputs   => (Word16'Asm_Input ("m", Slot)),
-         Volatile => True);
+         Volatile => True,
+         Clobber  => "cc");
    end Execute;
 
    -------------------------------------------------------------------------
@@ -51,4 +54,5 @@ is
          Bit     => 10,
          Reason  => Crash_Audit_Types.Mitigations_Cpuid_Md_Clear);
    end Check;
+
 end SK.Mitigations.VM_Entry.Verw;

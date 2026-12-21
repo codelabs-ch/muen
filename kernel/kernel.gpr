@@ -41,7 +41,6 @@ project Kernel is
    Mitigations_Pkg := "disabled";
    Mitigations_Arch_Cap_Pkg := "disabled";
    Mitigations_MCU_Pkg := "disabled";
-   Mitigations_VM_Entry_Pkg := "disabled";
    Mitigations_VM_Entry_Ibpb_Pkg := "disabled";
    Mitigations_VM_Entry_Verw_Pkg := "disabled";
    Mitigations_VM_Entry_L1d_Flush_Pkg := "disabled";
@@ -109,10 +108,6 @@ project Kernel is
             when "True"  => Mitigations_Arch_Cap_Pkg := "enabled";
             when "False" => Mitigations_Arch_Cap_Pkg := "disabled";
          end case;
-         case Policy.VM_Entry_Enabled is
-            when "True"  => Mitigations_VM_Entry_Pkg := "enabled";
-            when "False" => Mitigations_VM_Entry_Pkg := "disabled";
-         end case;
          case Policy.VM_Entry_Ibpb_Enabled is
             when "True"  => Mitigations_VM_Entry_Ibpb_Pkg := "enabled";
             when "False" => Mitigations_VM_Entry_Ibpb_Pkg := "disabled";
@@ -168,7 +163,6 @@ project Kernel is
       for Body ("SK.Mitigations") use "sk-mitigations__" & Mitigations_Pkg & ".adb";
       for Body ("SK.Mitigations.Arch_Cap") use "sk-mitigations-arch_cap__" & Mitigations_Arch_Cap_Pkg & ".adb";
       for Body ("SK.Mitigations.MCU") use "sk-mitigations-mcu__" & Mitigations_MCU_Pkg & ".adb";
-      for Body ("SK.Mitigations.VM_Entry") use "sk-mitigations-vm_entry__" & Mitigations_VM_Entry_Pkg & ".adb";
       for Body ("SK.Mitigations.VM_Entry.IBPB") use "sk-mitigations-vm_entry-ibpb__" & Mitigations_VM_Entry_Ibpb_Pkg & ".adb";
       for Body ("SK.Mitigations.VM_Entry.Verw") use "sk-mitigations-vm_entry-verw__" & Mitigations_VM_Entry_Verw_Pkg & ".adb";
       for Body ("SK.Mitigations.VM_Entry.L1D_Flush") use "sk-mitigations-vm_entry-l1d_flush__" & Mitigations_VM_Entry_L1d_Flush_Pkg & ".adb";

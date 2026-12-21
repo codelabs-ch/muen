@@ -26,7 +26,7 @@ with
    SPARK_Mode => Off
 is
 
-   procedure Clear
+   procedure Execute
    is
       --  VERW operand: a data segment selector. Executing VERW against a
       --  valid data selector clears the fill buffers (MD_CLEAR). Mirrors
@@ -38,7 +38,7 @@ is
         (Template => "verw %0",
          Inputs   => (Word16'Asm_Input ("m", Slot)),
          Volatile => True);
-   end Clear;
+   end Execute;
 
    -------------------------------------------------------------------------
 

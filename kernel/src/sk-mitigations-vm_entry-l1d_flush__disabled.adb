@@ -21,7 +21,7 @@ with
    SPARK_Mode => Off
 is
 
-   procedure Flush is null;
+   procedure Execute is null;
 
    procedure Check is null;
 

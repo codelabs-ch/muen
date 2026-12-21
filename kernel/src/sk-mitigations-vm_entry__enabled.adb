@@ -31,9 +31,9 @@ is
    procedure Run
    is
    begin
-      IBPB.Flush;
-      L1D_Flush.Flush;
-      Verw.Clear;
+      IBPB.Execute;
+      L1D_Flush.Execute;
+      Verw.Execute;
    end Run;
 
 end SK.Mitigations.VM_Entry;

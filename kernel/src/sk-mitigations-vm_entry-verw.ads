@@ -29,7 +29,7 @@ is
 
    --  Clear the affected microarchitectural buffers with the VERW
    --  instruction (MD_CLEAR).
-   procedure Clear
+   procedure Execute
    with
       Global  => (In_Out => X86_64.State),
       Depends => (X86_64.State =>+ X86_64.State),

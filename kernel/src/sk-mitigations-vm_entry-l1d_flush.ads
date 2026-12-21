@@ -28,7 +28,7 @@ package SK.Mitigations.VM_Entry.L1D_Flush
 is
 
    --  Flush the L1 data cache (IA32_FLUSH_CMD.L1D_FLUSH).
-   procedure Flush
+   procedure Execute
    with
       Global  => (In_Out => X86_64.State),
       Depends => (X86_64.State =>+ X86_64.State),

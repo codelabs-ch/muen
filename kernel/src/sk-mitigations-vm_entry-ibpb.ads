@@ -28,7 +28,7 @@ package SK.Mitigations.VM_Entry.IBPB
 is
 
    --  Flush the branch predictor (IA32_PRED_CMD.IBPB).
-   procedure Flush
+   procedure Execute
    with
       Global  => (In_Out => X86_64.State),
       Depends => (X86_64.State =>+ X86_64.State),

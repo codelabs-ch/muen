@@ -28,7 +28,7 @@ is
 
    -------------------------------------------------------------------------
 
-   procedure Flush
+   procedure Execute
    is
    begin
       --  Writeback and invalidate the L1 data cache (IA32_FLUSH_CMD bit 0,
@@ -40,7 +40,7 @@ is
       CPU.Write_MSR64
         (Register => IA32_FLUSH_CMD,
          Value    => 1);
-   end Flush;
+   end Execute;
 
    -------------------------------------------------------------------------
 

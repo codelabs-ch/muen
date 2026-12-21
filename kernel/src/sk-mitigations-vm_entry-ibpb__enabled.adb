@@ -28,7 +28,7 @@ is
 
    -------------------------------------------------------------------------
 
-   procedure Flush
+   procedure Execute
    is
    begin
       --  IBPB: flush the branch predictor before entering the next subject.
@@ -39,7 +39,7 @@ is
       CPU.Write_MSR64
         (Register => IA32_PRED_CMD,
          Value    => 1);
-   end Flush;
+   end Execute;
 
    -------------------------------------------------------------------------
 

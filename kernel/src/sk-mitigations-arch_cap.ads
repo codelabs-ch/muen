@@ -38,6 +38,7 @@ is
    with
       Global  => (Input => X86_64.State),
       Depends => (Context =>+ X86_64.State,
-                  Reason  => X86_64.State);
+                  Reason  => X86_64.State),
+      Inline_Always;
 
 end SK.Mitigations.Arch_Cap;

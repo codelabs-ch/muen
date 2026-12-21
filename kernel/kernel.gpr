@@ -38,7 +38,6 @@ project Kernel is
    Preprocessor_Switches := ();
 
    MCU_Pkg := "disabled";
-   Mitigations_Pkg := "disabled";
    Mitigations_Arch_Cap_Pkg := "disabled";
    Mitigations_MCU_Pkg := "disabled";
    Mitigations_VM_Entry_Ibpb_Pkg := "disabled";
@@ -101,29 +100,27 @@ project Kernel is
    end case;
 
    case Policy.Mitigations_Enabled is
-      when "True" =>
-         Mitigations_Pkg     := "enabled";
-         Mitigations_MCU_Pkg := "enabled";
-         case Policy.Arch_Cap_Check_Enabled is
-            when "True"  => Mitigations_Arch_Cap_Pkg := "enabled";
-            when "False" => Mitigations_Arch_Cap_Pkg := "disabled";
-         end case;
-         case Policy.VM_Entry_Ibpb_Enabled is
-            when "True"  => Mitigations_VM_Entry_Ibpb_Pkg := "enabled";
-            when "False" => Mitigations_VM_Entry_Ibpb_Pkg := "disabled";
-         end case;
-         case Policy.VM_Entry_Verw_Enabled is
-            when "True"  => Mitigations_VM_Entry_Verw_Pkg := "enabled";
-            when "False" => Mitigations_VM_Entry_Verw_Pkg := "disabled";
-         end case;
-         case Policy.VM_Entry_L1d_Flush_Enabled is
-            when "True"  => Mitigations_VM_Entry_L1d_Flush_Pkg := "enabled";
-            when "False" => Mitigations_VM_Entry_L1d_Flush_Pkg := "disabled";
-         end case;
-         case Policy.VM_Exit_IbrsLegacy_Enabled is
-            when "True"  => Mitigations_VM_Exit_Pkg := "enabled";
-            when "False" => Mitigations_VM_Exit_Pkg := "disabled";
-         end case;
+      when "True"  => Mitigations_MCU_Pkg := "enabled";
+      when "False" => null;
+   end case;
+   case Policy.Arch_Cap_Check_Enabled is
+      when "True"  => Mitigations_Arch_Cap_Pkg := "enabled";
+      when "False" => null;
+   end case;
+   case Policy.VM_Entry_Ibpb_Enabled is
+      when "True"  => Mitigations_VM_Entry_Ibpb_Pkg := "enabled";
+      when "False" => null;
+   end case;
+   case Policy.VM_Entry_Verw_Enabled is
+      when "True"  => Mitigations_VM_Entry_Verw_Pkg := "enabled";
+      when "False" => null;
+   end case;
+   case Policy.VM_Entry_L1d_Flush_Enabled is
+      when "True"  => Mitigations_VM_Entry_L1d_Flush_Pkg := "enabled";
+      when "False" => null;
+   end case;
+   case Policy.VM_Exit_IbrsLegacy_Enabled is
+      when "True"  => Mitigations_VM_Exit_Pkg := "enabled";
       when "False" => null;
    end case;
 
@@ -160,7 +157,6 @@ project Kernel is
    package Naming is
       for Body_Suffix ("Asm_Cpp") use ".S";
       for Body ("SK.MCU") use "sk-mcu__" & MCU_Pkg & ".adb";
-      for Body ("SK.Mitigations") use "sk-mitigations__" & Mitigations_Pkg & ".adb";
       for Body ("SK.Mitigations.Arch_Cap") use "sk-mitigations-arch_cap__" & Mitigations_Arch_Cap_Pkg & ".adb";
       for Body ("SK.Mitigations.MCU") use "sk-mitigations-mcu__" & Mitigations_MCU_Pkg & ".adb";
       for Body ("SK.Mitigations.VM_Entry.IBPB") use "sk-mitigations-vm_entry-ibpb__" & Mitigations_VM_Entry_Ibpb_Pkg & ".adb";

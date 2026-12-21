@@ -253,8 +253,13 @@ is
       if not Is_Group_In_Timer_List (Partition_ID => Partition_ID,
                                      Group_ID     => Group_ID)
       then
+
+         --  The list contains each of the other scheduling groups at most
+         --  once, so the insert position is found within scheduling group
+         --  count iterations.
+
          Insert_Loop :
-         loop
+         for Unused_I in Policy.Scheduling_Group_Range loop
             if Next_Group = Policy.No_Group
               or else Group_Deadline < Scheduling_Groups (Next_Group).Timeout
             then
@@ -287,8 +292,14 @@ is
       Global  => null,
       Depends => (Successor_Group'Result => (Group_Index, Partition_ID)),
       Post    =>
-         Successor_Group'Result <= Policy.Scheduling_Partition_Config
-           (Partition_ID).Last_Group_Index
+         (if Group_Index < Policy.Scheduling_Partition_Config
+            (Partition_ID).Last_Group_Index
+          then Successor_Group'Result = Group_Index + 1
+          else Successor_Group'Result
+            = Policy.Scheduling_Group_Index_Range'First)
+         and then Successor_Group'Result
+           <= Policy.Scheduling_Partition_Config
+             (Partition_ID).Last_Group_Index
    is
       Next_Group_Index : Policy.Scheduling_Group_Index_Range;
    begin
@@ -342,6 +353,18 @@ is
       Next_Group := Policy.No_Group;
       Next_Group_Index := Current_SG_Index;
       loop
+         pragma Loop_Invariant
+           (Next_Group_Index <= Policy.Scheduling_Partition_Config
+              (Partition_ID).Last_Group_Index);
+         pragma Loop_Variant
+           (Decreases =>
+              (if Next_Group_Index >= Current_SG_Index
+               then Natural (Policy.Scheduling_Partition_Config
+                 (Partition_ID).Last_Group_Index) + 1
+                 - Natural (Next_Group_Index) + Natural (Current_SG_Index)
+               else Natural (Current_SG_Index)
+                 - Natural (Next_Group_Index)));
+
          --D @Item List => impl_scheduling_find_next_active_sg_steps
          --D Loop over all scheduling groups (maximum is 64) of the partition
          --D starting with the successor of the currently active group.

@@ -65,28 +65,24 @@
  * (arch/x86/entry/entry_64.S, Linux f47d223627f8): 5 x 5 rounds of nested
  * call/return that repopulate the branch history buffer with a trusted
  * pattern before the SK's first indirect branch of the exit path, plus a
- * trailing lfence. Adapted to the preamble register contract: only r15
- * (outer counter, saved across the inner rounds on the stack) is used. The
- * labels are shifted by 10 compared to the Linux implementation. The Linux
- * cacheline alignment (RET in the upper half of a cacheline) is an ITS
- * mitigation. Muen omits it because ITS does not cross the VMX boundary on
- * the supported platforms; no build-time ITS detection is performed and
+ * trailing lfence. The labels are shifted by 10 compared to Linux. The
+ * Linux cacheline alignment (RET in the upper half of a cacheline) is an
+ * ITS mitigation. Muen omits it because ITS does not cross the VMX boundary
+ * on the supported platforms; no build-time ITS detection is performed and
  * subject-side aligned thunks handle intra-mode ITS.
  */
 .macro clear_branch_history
-	mov  $5, %r15
+	mov  $5, %ecx
 	call 11f
 	jmp  15f
 11:	call 12f
 	RET
-12:	push %r15
-	mov  $5, %r15
+12:	mov  $5, %eax
 13:	jmp  14f
 	nop
-14:	sub  $1, %r15
+14:	sub  $1, %eax
 	jnz  13b
-	pop  %r15
-	sub  $1, %r15
+	sub  $1, %ecx
 	jnz  11b
 	RET
 15:	lfence

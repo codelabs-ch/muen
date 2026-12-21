@@ -36,7 +36,14 @@ project Kernel is
    Extra_Warning_Switches := ();
    Extra_Compiler_Switches := ();
    Preprocessor_Switches := ();
-   MCU_Pkg := "";
+
+   MCU_Pkg := "disabled";
+   Mitigations_Arch_Cap_Pkg := "disabled";
+   Mitigations_MCU_Pkg := "disabled";
+   Mitigations_VM_Entry_Ibpb_Pkg := "disabled";
+   Mitigations_VM_Entry_Verw_Pkg := "disabled";
+   Mitigations_VM_Entry_L1d_Flush_Pkg := "disabled";
+   Mitigations_VM_Exit_Pkg := "disabled";
 
    case Build_Mode is
       when "debug" =>
@@ -89,7 +96,32 @@ project Kernel is
 
    case Policy.MCU_Enabled is
       when "True"  => MCU_Pkg := "enabled";
-      when "False" => MCU_Pkg := "disabled";
+      when "False" => null;
+   end case;
+
+   case Policy.Mitigations_Enabled is
+      when "True"  => Mitigations_MCU_Pkg := "enabled";
+      when "False" => null;
+   end case;
+   case Policy.Arch_Cap_Check_Enabled is
+      when "True"  => Mitigations_Arch_Cap_Pkg := "enabled";
+      when "False" => null;
+   end case;
+   case Policy.VM_Entry_Ibpb_Enabled is
+      when "True"  => Mitigations_VM_Entry_Ibpb_Pkg := "enabled";
+      when "False" => null;
+   end case;
+   case Policy.VM_Entry_Verw_Enabled is
+      when "True"  => Mitigations_VM_Entry_Verw_Pkg := "enabled";
+      when "False" => null;
+   end case;
+   case Policy.VM_Entry_L1d_Flush_Enabled is
+      when "True"  => Mitigations_VM_Entry_L1d_Flush_Pkg := "enabled";
+      when "False" => null;
+   end case;
+   case Policy.VM_Exit_IbrsLegacy_Enabled is
+      when "True"  => Mitigations_VM_Exit_Pkg := "enabled";
+      when "False" => null;
    end case;
 
    for Languages use ("Ada") & Extra_Languages;
@@ -114,6 +146,7 @@ project Kernel is
         & Preprocessor_Switches
         & Shared.Warning_Switches
         & Extra_Warning_Switches;
+      for Default_Switches ("Asm_Cpp") use ("-Werror=undef");
       for Local_Configuration_Pragmas use external("BUILD_CFG_PATH") & "/restrictions-" & Build_Mode & ".adc";
    end Compiler;
 
@@ -124,6 +157,12 @@ project Kernel is
    package Naming is
       for Body_Suffix ("Asm_Cpp") use ".S";
       for Body ("SK.MCU") use "sk-mcu__" & MCU_Pkg & ".adb";
+      for Body ("SK.Mitigations.Arch_Cap") use "sk-mitigations-arch_cap__" & Mitigations_Arch_Cap_Pkg & ".adb";
+      for Body ("SK.Mitigations.MCU") use "sk-mitigations-mcu__" & Mitigations_MCU_Pkg & ".adb";
+      for Body ("SK.Mitigations.VM_Entry.IBPB") use "sk-mitigations-vm_entry-ibpb__" & Mitigations_VM_Entry_Ibpb_Pkg & ".adb";
+      for Body ("SK.Mitigations.VM_Entry.Verw") use "sk-mitigations-vm_entry-verw__" & Mitigations_VM_Entry_Verw_Pkg & ".adb";
+      for Body ("SK.Mitigations.VM_Entry.L1D_Flush") use "sk-mitigations-vm_entry-l1d_flush__" & Mitigations_VM_Entry_L1d_Flush_Pkg & ".adb";
+      for Body ("SK.Mitigations.VM_Exit") use "sk-mitigations-vm_exit__" & Mitigations_VM_Exit_Pkg & ".adb";
    end Naming;
 
 end Kernel;

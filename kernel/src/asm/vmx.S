@@ -16,6 +16,8 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "mitigations.S"
+
 .global vmx_exit_handler_ptr
 .global kernel_init
 
@@ -24,35 +26,11 @@ vmx_exit_handler_ptr:
 	.quad vmx_exit_handler
 
 #define CPU_REGS_SIZE	8 * 16
-#define RSB_ENTRIES		16
 
 .text
 vmx_exit_handler:
 	push %r15
 	xor  %r15, %r15
-
-	/*
-	 * SpectreRSB mitigation: stuff RSB
-	 * Linux __FILL_RETURN_BUFFER but with 16 calls instead of 32.
-	 */
-	mov $(RSB_ENTRIES/2), %r15
-1:
-	call 3f
-2:	/* speculation trap */
-	pause
-	lfence
-	jmp 2b
-3:
-	call 5f
-4:	/* speculation trap */
-	pause
-	lfence
-	jmp 4b
-5:
-	dec %r15
-	jnz 1b
-	add $(RSB_ENTRIES*8), %rsp
-
 	push %r14
 	xor  %r14, %r14
 	push %r13
@@ -83,6 +61,13 @@ vmx_exit_handler:
 	mov %cr2, %rax
 	push %rax
 	xor  %rax, %rax
+	/* Mitigations preamble: all guest registers are saved and cleared;
+	 * the macros may clobber registers but must keep rsp balanced. It
+	 * MUST run before the first post-preamble indirect branch or return
+	 * in the kernel exit path, so kernel execution cannot speculate
+	 * using guest-controlled predictor state. Its RSB/BHB sequences
+	 * intentionally contain RETs. */
+	vmx_exit_mitigations_preamble
 	mov %rsp, %rdi
 	call handle_vmx_exit
 

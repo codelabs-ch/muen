@@ -28,6 +28,7 @@ with SK.CPU_Info;
 with SK.Strings;
 pragma $Release_Warnings (On, "unit * is not referenced");
 
+with SK.MCU.Revision;
 with Skp.MCU;
 
 package body SK.MCU
@@ -36,7 +37,6 @@ with
 is
 
    IA32_BIOS_UPDT_TRIG : constant := 16#79#;
-   IA32_BIOS_SIGN_ID   : constant := 16#8b#;
 
    pragma Warnings
      (GNATprove, Off,
@@ -51,39 +51,8 @@ is
      (GNATprove, On,
       "indirect writes to * through a potential alias are ignored");
 
-   --  Return update ID, see Intel SDM Vol. 3A, "9.11.7 Update Signature and
-   --  Verification".
-   procedure Get_Update_ID (Value : out Word32);
-
    --  Perform actual MCU.
    procedure Perform_Update;
-
-   -------------------------------------------------------------------------
-
-   procedure Get_Update_ID (Value : out Word32)
-   is
-      Unused_EAX, Unused_EBX, Unused_ECX, Unused_EDX : Word32;
-   begin
-      CPU.Write_MSR64
-        (Register => IA32_BIOS_SIGN_ID,
-         Value    => 0);
-      Unused_EAX := 1;
-      Unused_ECX := 0;
-      pragma Warnings
-        (GNATProve, Off, "statement has no effect",
-         Reason => "The effect is to trigger the sign ID update");
-      CPU.CPUID
-        (EAX => Unused_EAX,
-         EBX => Unused_EBX,
-         ECX => Unused_ECX,
-         EDX => Unused_EDX);
-      pragma Warnings
-        (GNATProve, On, "statement has no effect");
-      CPU.Get_MSR
-        (Register => IA32_BIOS_SIGN_ID,
-         Low      => Unused_EAX,
-         High     => Value);
-   end Get_Update_ID;
 
    -------------------------------------------------------------------------
 
@@ -104,7 +73,7 @@ is
    procedure Process
    is
       My_Sig : Word32 := 1;
-      Unused_Rev, Unused_EBX, Unused_ECX, Unused_EDX : Word32;
+      Rev, Unused_EBX, Unused_ECX, Unused_EDX : Word32;
    begin
       Unused_ECX := 0;
       CPU.CPUID
@@ -112,7 +81,7 @@ is
          EBX => Unused_EBX,
          ECX => Unused_ECX,
          EDX => Unused_EDX);
-      Get_Update_ID (Value => Unused_Rev);
+      Revision.Get_Update_Revision (Value => Rev);
 
       --  Common info is only logged on BSP.
 
@@ -121,7 +90,7 @@ is
          Dump.Print_Message
            (Msg    => "MCU: Updating CPU with signature "
             & Strings.Img (My_Sig) & " and revision "
-            & Strings.Img (Unused_Rev)));
+            & Strings.Img (Rev)));
 
       if UCH.Header_Version /= 1 then
          pragma Debug
@@ -130,49 +99,44 @@ is
               (Msg    =>
                  "MCU: ERROR - Unknown header version " &
                  Strings.Img (UCH.Header_Version)));
-         return;
-      end if;
-
-      pragma Debug
-        (Apic.Is_BSP,
-         Dump.Print_Message (Msg => "MCU: Ucode update @ "
-         & Strings.Img (Word64'(Skp.MCU.Ucode_Address))));
-      pragma Debug
-        (Apic.Is_BSP,
-         Dump.Print_MCU_Header (Hdr => UCH));
-
-      if My_Sig /= UCH.Processor_Signature then
+      elsif My_Sig /= UCH.Processor_Signature then
          pragma Debug
            (Dump.Print_Message
               (Msg =>
                  "MCU" & Strings.Img_Nobase (Byte (CPU_Info.CPU_ID))
                  & ": ERROR - Processor signature mismatch"));
-         return;
-      end if;
-      if Unused_Rev >= UCH.Update_Revision then
+      elsif Rev >= UCH.Update_Revision then
          pragma Debug
            (Dump.Print_Message
               (Msg =>
                  "MCU" & Strings.Img_Nobase (Byte (CPU_Info.CPU_ID))
                  & ": Skipping update, ucode not newer than"
                  & " active revision"));
-         return;
-      end if;
+      else
+         pragma Debug
+           (Apic.Is_BSP,
+            Dump.Print_Message (Msg => "MCU: Ucode update @ "
+             & Strings.Img (Word64'(Skp.MCU.Ucode_Address))));
+         pragma Debug
+           (Apic.Is_BSP,
+            Dump.Print_MCU_Header (Hdr => UCH));
 
-      Perform_Update;
-      Get_Update_ID (Value => Unused_Rev);
-      pragma Debug
-        (Unused_Rev = UCH.Update_Revision,
-         Dump.Print_Message
-           (Msg => "MCU" & Strings.Img_Nobase (Byte (CPU_Info.CPU_ID))
-            & ": Update to revision " & Strings.Img (Unused_Rev)
-            & " successful"));
-      pragma Debug
-        (Unused_Rev /= UCH.Update_Revision,
-         Dump.Print_Message
-           (Msg => "MCU" & Strings.Img_Nobase (Byte (CPU_Info.CPU_ID))
-            & ": ERROR - Update failed, revision still "
-            & Strings.Img (Unused_Rev)));
+         Perform_Update;
+         pragma Debug
+           (Revision.Get_Update_Revision (Value => Rev));
+         pragma Debug
+           (Rev = UCH.Update_Revision,
+            Dump.Print_Message
+              (Msg => "MCU" & Strings.Img_Nobase (Byte (CPU_Info.CPU_ID))
+               & ": Update to revision " & Strings.Img (Rev)
+               & " successful"));
+         pragma Debug
+           (Rev /= UCH.Update_Revision,
+            Dump.Print_Message
+              (Msg => "MCU" & Strings.Img_Nobase (Byte (CPU_Info.CPU_ID))
+               & ": ERROR - Update failed, revision still "
+               & Strings.Img (Rev)));
+      end if;
    end Process;
 
 end SK.MCU;

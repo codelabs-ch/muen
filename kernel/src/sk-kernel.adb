@@ -19,6 +19,7 @@
 with Skp.Events;
 with Skp.Interrupts;
 with Skp.Kernel;
+with Skp.Scheduling;
 with Skp.Subjects;
 
 with SK.Bitops;
@@ -26,6 +27,7 @@ with SK.CPU;
 with SK.Constants;
 with SK.Dump;
 with SK.KC;
+with SK.Mitigations.VM_Entry;
 with SK.Version;
 with SK.Power;
 with SK.Subjects.Debug;
@@ -802,8 +804,15 @@ is
       Exit_Interruption_Info : Word64;
       Basic_Exit_Reason      : Word16;
       Current_Subject        : Skp.Global_Subject_ID_Type;
+
+      use type Skp.Scheduling.Scheduling_Partition_Range;
+
+      Previous_Partition : Skp.Scheduling.Scheduling_Partition_Range;
+      Next_Partition     : Skp.Scheduling.Scheduling_Partition_Range;
    begin
-      Current_Subject := Scheduler.Get_Current_Subject_ID;
+      Current_Subject    := Scheduler.Get_Current_Subject_ID;
+      Previous_Partition := Skp.Scheduling.Get_Scheduling_Partition_ID
+        (Subject_ID => Current_Subject);
 
       VMX.VMCS_Read (Field => Constants.VMX_EXIT_REASON,
                      Value => Exit_Reason);
@@ -915,6 +924,17 @@ is
       Subjects.Restore_State
         (ID   => Current_Subject,
          Regs => Subject_Registers);
+
+      --D @Text Section => impl_exit_handler
+      --D If the next subject is in a different scheduling partition, the
+      --D VM-entry mitigation primitives are executed to clear
+      --D micro-architectural state of the previous subject.
+      Next_Partition := Skp.Scheduling.Get_Scheduling_Partition_ID
+        (Subject_ID => Current_Subject);
+      if Previous_Partition /= Next_Partition then
+         Mitigations.VM_Entry.Run;
+      end if;
+
       --D @Text Section => impl_exit_handler
       --D The register values of the subject to be executed are returned by the
       --D procedure. The calling assembler code then performs an entry to
@@ -1052,7 +1072,9 @@ is
       end if;
 
       declare
-         Init_Ctx : Crash_Audit_Types.Init_Context_Type;
+         Init_Ctx   : Crash_Audit_Types.Init_Context_Type;
+         Mit_Ctx    : Crash_Audit_Types.Mitigations_Context_Type;
+         Mit_Reason : Crash_Audit_Types.Reason_Type;
 
          Valid_Sys_State, Valid_APIC_State, Valid_FPU_State, Valid_MCE_State,
          Valid_VTd_State : Boolean;
@@ -1140,9 +1162,28 @@ is
          MP.Wait_For_All;
 
          --D @Item List => impl_kernel_init_steps
-         --D Perform Intel microcode update on all cores. This is only done
-         --D if the policy specifies an MCU blob.
+         --D Perform the optional Intel microcode update on all cores, then
+         --D verify the mitigation policy prerequisites on all cores.
          MCU.Process;
+         Mitigations.Check_State
+           (Reason  => Mit_Reason,
+            Context => Mit_Ctx);
+
+         if Mit_Reason /= Crash_Audit_Types.Reason_Undefined then
+            declare
+               Audit_Entry : Crash_Audit.Entry_Type;
+            begin
+               Subject_Registers := Arch_Types.Null_CPU_Regs;
+               Crash_Audit.Allocate (Audit => Audit_Entry);
+               Crash_Audit.Set_Reason
+                 (Audit  => Audit_Entry,
+                  Reason => Mit_Reason);
+               Crash_Audit.Set_Mitigations_Context
+                 (Audit   => Audit_Entry,
+                  Context => Mit_Ctx);
+               Crash_Audit.Finalize (Audit => Audit_Entry);
+            end;
+         end if;
 
          --D @Item List => impl_kernel_init_steps
          --D Enable VMX and enter VMX root-mode.
@@ -1175,6 +1216,10 @@ is
               (ID   => Current_Subject,
                Regs => Subject_Registers);
             FPU.Restore_State (ID => Current_Subject);
+
+            --  Execute the VM-entry mitigation primitives to clear
+            --  micro-architectural state before the first subject entry.
+            Mitigations.VM_Entry.Run;
          end;
       end;
 
